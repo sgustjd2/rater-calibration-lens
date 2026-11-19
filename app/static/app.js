@@ -296,29 +296,40 @@ function renderBoard(L) {
   const kind = (e) => (e.raw_rank <= k && e[key] <= k ? "both" : e[key] <= k ? "in" : e.raw_rank <= k ? "out" : "none");
   const q = (x, y, label, count, color, anchor = "start") => s("g", {},
     s("text", { x, y, class: "q", fill: color, "text-anchor": anchor }, label),
-    s("text", { x, y: y + 24, class: "q-n", fill: color, "text-anchor": anchor }, String(count)));
-  const ticks = [1, k, D].map((t) => [t, X(t), Y(t)]);
+    count === "" ? null : s("text", { x, y: y + (narrow ? 24 : 30), class: "q-n", fill: color, "text-anchor": anchor }, String(count), s("tspan", { class: "q-u" }, "명")));
+  const ticks = [...new Set(narrow ? [1, k, D] : [1, Math.round(k / 2), k, Math.round(k * 1.5), D])].filter((t) => t <= D).map((t) => [t, X(t), Y(t)]);
   const open = (e) => { S.sel = e.employee_id; S.f = { kind: "", dept: "", rater: "", state: "", q: "" }; go("review"); };
+  const ends = Math.min(D, n);
   fill(svg,
-    s("rect", { x: ml, y: mt, width: xk - ml, height: yk - mt, fill: "#f3f6fc" }),
-    s("rect", { x: ml, y: mt, width: pw, height: ph, fill: "none", class: "grid-l" }),
-    ...ticks.map(([t, x]) => s("text", { x, y: H - mb + 18, class: "axis-t", "text-anchor": "middle" }, `${t}위`)),
-    ...ticks.map(([t, , y]) => s("text", { x: ml - 8, y: y + 4, class: "axis-t", "text-anchor": "end" }, `${t}위`)),
+    // 네 칸 바탕: 그대로 포함 · 새로 포함(강조) · 제외 · 명단 밖
+    s("rect", { x: ml, y: mt, width: xk - ml, height: yk - mt, class: "zone-both" }),
+    s("rect", { x: xk, y: mt, width: ml + pw - xk, height: yk - mt, class: "zone-in" }),
+    s("rect", { x: ml, y: yk, width: xk - ml, height: mt + ph - yk, class: "zone-out" }),
+    ...ticks.map(([, x, y]) => s("g", {},
+      s("line", { x1: x, x2: x, y1: mt, y2: mt + ph, class: "grid-l" }),
+      s("line", { x1: ml, x2: ml + pw, y1: y, y2: y, class: "grid-l" }))),
+    s("rect", { x: ml, y: mt, width: pw, height: ph, fill: "none", class: "frame-l" }),
+    // 대각선: 순위가 그대로인 자리
+    s("line", { x1: X(1), y1: Y(1), x2: X(ends), y2: Y(ends), class: "diag-l" }),
+    narrow ? null : s("text", { x: X(ends) - 6, y: Y(ends) - 8, class: "axis-t", "text-anchor": "end", transform: `rotate(${(Math.atan2(ph, pw) * 180) / Math.PI} ${X(ends) - 6} ${Y(ends) - 8})` }, "순위 변화 없음"),
+    ...ticks.map(([t, x]) => s("text", { x, y: H - mb + 18, class: t === k ? "axis-t k" : "axis-t", "text-anchor": "middle" }, `${t}위`)),
+    ...ticks.map(([t, , y]) => s("text", { x: ml - 8, y: y + 4, class: t === k ? "axis-t k" : "axis-t", "text-anchor": "end" }, `${t}위`)),
     s("text", { x: ml + pw / 2, y: H - 6, class: "axis-n", "text-anchor": "middle" }, narrow ? "원점수 순위 →" : "원점수 순위 →  (1위 = 최하위)"),
     s("text", { x: 14, y: mt + ph / 2, class: "axis-n", "text-anchor": "middle", transform: `rotate(-90 14 ${mt + ph / 2})` }, "보정 순위 →"),
     s("line", { x1: xk, x2: xk, y1: mt, y2: mt + ph, class: "edge-l" }),
     s("line", { x1: ml, x2: ml + pw, y1: yk, y2: yk, class: "edge-l" }),
+    s("text", { x: xk + 6, y: mt + ph - 8, class: "edge-t" }, `면담 경계 ${k}위`),
     ...pts.map((e) => {
       const kd = kind(e);
       if (kd === "none") return null;
-      const attrs = { cx: X(e.raw_rank), cy: Y(e[key]), r: kd === "both" ? 3.5 : 5, class: kd };
+      const attrs = { cx: X(e.raw_rank), cy: Y(e[key]), r: kd === "both" ? 3.5 : 5.5, class: kd };
       if (kd !== "both") Object.assign(attrs, { tabindex: "0", role: "button", "aria-label": `${empName(e)} ${e.raw_rank}위에서 ${e[key]}위`, onclick: () => open(e), onkeydown: activate(() => open(e)) });
       return s("circle", attrs, s("title", {}, `${empName(e)} (${e.employee_id}) · 원점수 ${e.raw_rank}위 → 보정 ${e[key]}위`));
     }),
-    q(ml + 12, mt + 20, "그대로 포함", L.both.length, "#4e5968"),
-    q(ml + pw - 12, mt + 20, "보정 후 새로 포함", L.entered.length, "#1d4fb8", "end"),
-    q(ml + 12, mt + ph - 32, "보정 후 제외", L.left.length, "#191f28"),
-    q(ml + pw - 12, mt + ph - 32, "명단 밖", "", "#5a6472", "end"),
+    q(ml + 12, mt + 22, "그대로 포함", L.both.length, "#4e5968"),
+    q(ml + pw - 12, mt + 22, "보정 후 새로 포함", L.entered.length, "#1d4fb8", "end"),
+    q(ml + 12, mt + ph - (narrow ? 34 : 40), "보정 후 제외", L.left.length, "#191f28"),
+    q(ml + pw - 12, yk + 20, "명단 밖", "", "#5a6472", "end"),
   );
   $("board-desc").textContent = `면담 경계 ${k}위 기준 그대로 포함 ${L.both.length}명, 보정 후 새로 포함 ${L.entered.length}명, 보정 후 제외 ${L.left.length}명`;
 }

@@ -52,8 +52,8 @@ a { color: var(--accent-ink); }
 .lnb a:hover { background: var(--hover); color: var(--ink-1); }
 .lnb a[aria-current="page"] { background: var(--accent-weak); color: var(--accent-ink); box-shadow: inset 3px 0 0 var(--accent); }
 .lnb a[aria-current="page"] .i { color: var(--accent); }
-.lnb a.off { color: #a3abb5; }
-.lnb a.off .i { color: #b8bfc8; }
+.lnb a.off { color: var(--ink-3); }
+.lnb a.off .i { color: var(--field); }
 .lnb .done { display: none; margin-left: auto; color: var(--good); }
 .lnb .done.on { display: inline-flex; }
 .badge { margin-left: auto; min-width: 20px; padding: 0 5px; line-height: 18px; border-radius: 3px; background: var(--accent); color: #fff; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -106,7 +106,7 @@ input::placeholder { color: #6b7684; }
 .f-item label, .inline-label { color: var(--ink-2); font-size: 12px; font-weight: 500; }
 .cap { display: flex; align-items: center; gap: 8px; color: var(--ink-3); }
 .cap input { width: 72px; text-align: right; }
-.presets { display: inline-flex; border: 1px solid var(--field); border-radius: var(--r-sm); margin-left: 4px; overflow: hidden; }
+.presets { display: inline-flex; border: 1px solid var(--field); border-radius: var(--r-sm); margin-left: 4px; }
 .presets button { height: 28px; padding: 0 10px; border: 0; background: var(--card); font: inherit; font-size: 12px; color: var(--ink-2); cursor: pointer; }
 .presets button + button { border-left: 1px solid var(--line-2); }
 .presets button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 500; }
@@ -175,7 +175,11 @@ input::placeholder { color: #6b7684; }
 .move.lg .scale { position: absolute; top: 100%; left: 0; right: 0; display: flex; justify-content: space-between; color: var(--ink-3); font-size: 11px; margin-top: 4px; }
 
 /* 결정 토글 */
-.decide { display: inline-flex; border: 1px solid var(--field); border-radius: var(--r-sm); overflow: hidden; }
+.decide { display: inline-flex; border: 1px solid var(--field); border-radius: var(--r-sm); }
+/* 세그먼트: 끝 버튼만 둥글게, 포커스 링은 이웃 위로 */
+.decide button:first-child, .presets button:first-child { border-radius: 2px 0 0 2px; }
+.decide button:last-child, .presets button:last-child { border-radius: 0 2px 2px 0; }
+.decide button:focus-visible, .presets button:focus-visible { position: relative; z-index: 1; }
 .decide button + button { border-left: 1px solid var(--line-2); }
 .decide button { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border: 0; background: var(--card); font: inherit; font-size: 12px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
 .decide button .i { width: 14px; height: 14px; }
@@ -219,31 +223,40 @@ input::placeholder { color: #6b7684; }
 .board-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 12px; align-items: start; }
 .board-wrap { padding: 12px 16px 4px; }
 .board { display: block; width: 100%; height: auto; font-family: inherit; }
-.board .grid-l { stroke: var(--line); }
-.board .axis-t { fill: var(--ink-3); font-size: 11px; }
+.board .grid-l { stroke: #e9ecf0; stroke-width: 1; }
+.board .frame-l { stroke: var(--line-2); }
+.board .zone-both { fill: #f5f7fa; } .board .zone-in { fill: #edf2fd; } .board .zone-out { fill: #f5f6f8; }
+.board .diag-l { stroke: #aab3bf; stroke-width: 1; stroke-dasharray: 2 4; }
+.board .edge-t { fill: var(--bad); font-size: 11px; font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.board .axis-t { fill: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+.board .axis-t.k { fill: var(--bad); font-weight: 600; }
 .board .axis-n { fill: var(--ink-2); font-size: 12px; font-weight: 500; }
 .board .q { font-size: 12px; font-weight: 600; }
-.board .q, .board .q-n { paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
-.board .q-n { font-size: 20px; font-weight: 600; }
-.board .edge-l { stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.board .q-u { font-size: 12px; font-weight: 500; }
+.board .q, .board .q-n { paint-order: stroke; stroke: rgba(255, 255, 255, .9); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.board .q-n { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.board .edge-l { stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .board circle { cursor: default; }
-.board circle.both { fill: #c3cad3; }
-.board circle.in { fill: var(--accent); cursor: pointer; }
-.board circle.out { fill: var(--card); stroke: var(--ink-2); stroke-width: 1.5; cursor: pointer; }
-.board circle.in:hover, .board circle.out:hover, .board circle:focus-visible { stroke: var(--ink-1); stroke-width: 2; outline: none; }
+.board circle.both { fill: #a9b2be; fill-opacity: .75; }
+.board circle.in { fill: var(--accent); stroke: #fff; stroke-width: 1.5; cursor: pointer; }
+.board circle.out { fill: var(--card); stroke: var(--ink-1); stroke-width: 2; cursor: pointer; }
+.board circle:focus-visible { outline: none; }
+.board circle.in:hover, .board circle.in:focus-visible { stroke: var(--ink-1); stroke-width: 3; }
+.board circle.out:hover, .board circle.out:focus-visible { stroke: var(--accent); stroke-width: 3.5; fill: var(--accent-weak); }
 .board-legend { display: flex; flex-wrap: wrap; gap: 16px; padding: 8px 16px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 12px; }
 .board-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .lg-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-.lg-dot.both { background: #c3cad3; } .lg-dot.in { background: var(--accent); } .lg-dot.out { box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+.lg-dot.both { background: #a9b2be; } .lg-dot.in { background: var(--accent); } .lg-dot.out { box-shadow: inset 0 0 0 2px var(--ink-1); }
+.lg-diag { width: 16px; border-top: 1px dashed #8b95a1; display: inline-block; }
 .lg-line { width: 16px; border-top: 1.5px dashed var(--bad); display: inline-block; }
 .rank-list { list-style: none; margin: 0; padding: 0; }
 .rank-list li { display: grid; grid-template-columns: minmax(0, 1fr) 96px 56px; align-items: center; gap: 12px; padding: 6px 16px; cursor: pointer; }
 .rank-list li + li { border-top: 1px solid var(--line); }
 .rank-list li:hover { background: var(--soft); }
 .rank-list .moves { text-align: right; color: var(--ink-3); font-size: 12px; }
-.mini-lean { position: relative; height: 6px; background: var(--hover); }
-.mini-lean::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line-2); }
-.mini-lean span { position: absolute; top: 0; height: 6px; }
+.mini-lean { position: relative; height: 8px; background: var(--hover); border-radius: 2px; }
+.mini-lean::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink-3); z-index: 1; }
+.mini-lean span { position: absolute; top: 0; height: 8px; border-radius: 2px; }
 .mini-lean span.up { background: var(--accent); } .mini-lean span.down { background: var(--orange-dot); }
 .tech { margin-top: 12px; color: var(--ink-3); font-size: 12px; }
 .tech summary { cursor: pointer; width: max-content; }
@@ -286,9 +299,9 @@ kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 4px; bord
 /* ── 평가자 ── */
 .chart-col { width: 34%; min-width: 220px; }
 .axis { display: flex; justify-content: space-between; }
-.lean { position: relative; height: 8px; background: var(--hover); }
-.lean::before { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--line-2); }
-.lean span { position: absolute; top: 0; height: 8px; }
+.lean { position: relative; height: 12px; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), #e3e7ec calc(25% - 1px) 25%), var(--hover); border-radius: 2px; }
+.lean::before { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--ink-3); z-index: 1; }
+.lean span { position: absolute; top: 0; height: 12px; border-radius: 2px; }
 .lean span.up { background: var(--accent); } .lean span.down { background: var(--orange-dot); }
 
 /* ── 최종 ── */
