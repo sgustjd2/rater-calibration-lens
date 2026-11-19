@@ -173,7 +173,7 @@ function route() {
 }
 function renderActions() {
   const L = S.data ? lists() : null;
-  const btn = (label, fn, opts = {}) => h("button", { type: "button", class: `btn${opts.primary ? " primary" : ""}`, onclick: fn }, opts.icon ? icon(opts.icon) : null, label, opts.arrow ? icon("arrow") : null);
+  const btn = (label, fn, opts = {}) => h("button", { type: "button", class: `btn${opts.primary ? " primary" : ""}`, onclick: fn }, opts.icon ? icon(opts.icon) : null, label);
   const a = {
     summary: [btn("검토 기록", exportLog, { icon: "download" }), btn("검토 시작", () => go("review"), { primary: true, arrow: true })],
     review: [btn("검토 기록", exportLog, { icon: "download" }), btn(L?.open ? `최종 명단 (미결정 ${L.open})` : "최종 명단", () => go("final"), { primary: !L?.open, arrow: true })],
@@ -300,7 +300,7 @@ function renderBoard(L) {
   const ticks = [1, k, D].map((t) => [t, X(t), Y(t)]);
   const open = (e) => { S.sel = e.employee_id; S.f = { kind: "", dept: "", rater: "", state: "", q: "" }; go("review"); };
   fill(svg,
-    s("rect", { x: ml, y: mt, width: xk - ml, height: yk - mt, fill: "#eef3fd" }),
+    s("rect", { x: ml, y: mt, width: xk - ml, height: yk - mt, fill: "#f3f6fc" }),
     s("rect", { x: ml, y: mt, width: pw, height: ph, fill: "none", class: "grid-l" }),
     ...ticks.map(([t, x]) => s("text", { x, y: H - mb + 18, class: "axis-t", "text-anchor": "middle" }, `${t}위`)),
     ...ticks.map(([t, , y]) => s("text", { x: ml - 8, y: y + 4, class: "axis-t", "text-anchor": "end" }, `${t}위`)),
@@ -317,7 +317,7 @@ function renderBoard(L) {
     }),
     q(ml + 12, mt + 20, "그대로 포함", L.both.length, "#4e5968"),
     q(ml + pw - 12, mt + 20, "보정 후 새로 포함", L.entered.length, "#1d4fb8", "end"),
-    q(ml + 12, mt + ph - 32, "보정 후 제외", L.left.length, "#a34a08"),
+    q(ml + 12, mt + ph - 32, "보정 후 제외", L.left.length, "#191f28"),
     q(ml + pw - 12, mt + ph - 32, "명단 밖", "", "#5a6472", "end"),
   );
   $("board-desc").textContent = `면담 경계 ${k}위 기준 그대로 포함 ${L.both.length}명, 보정 후 새로 포함 ${L.entered.length}명, 보정 후 제외 ${L.left.length}명`;
