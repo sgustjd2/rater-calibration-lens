@@ -117,6 +117,13 @@ async function load(promise, label, target = "summary") {
 
 const model = () => S.data.models.find((m) => m.model === S.model);
 const dec = (id) => S.decisions.get(id) || { include: null, reason: "" };
+// 모형 일치 (기말 보고서 판단 규칙): 산출된 보정 모형 중 이 사람의 포함·제외 방향이 같은 수.
+// 모두 같으면 우선 검토, 다르면 평가 근거·목표 난이도 확인.
+function agreement(e, t) {
+  const ok = S.data.models.filter((m) => m.status !== "failed");
+  return { same: ok.filter((m) => (e[`rank_${m.model}`] <= S.k) === (t !== "out")).length, total: ok.length };
+}
+const agreeText = ({ same, total }) => (same === total ? `${total}개 모형 일치` : `모형 ${same}/${total} · 근거 확인`);
 
 function lists() {
   const m = model(), k = S.k, key = `rank_${m.model}`;
@@ -159,7 +166,6 @@ function route() {
   const v = VIEWS[view];
   for (const a of document.querySelectorAll(".lnb a")) {
     if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-    a.classList.toggle("off", !!VIEWS[a.dataset.view].needs && !S.data);
   }
   for (const sec of document.querySelectorAll(".view")) sec.hidden = sec.dataset.for !== view;
   $("page-title").textContent = v.title;
@@ -409,7 +415,8 @@ function renderReview() {
           onclick: (ev) => ev.stopPropagation(),
           onchange: (ev) => { ev.target.checked ? S.checked.add(id) : S.checked.delete(id); keepFocus(renderReview); } })),
         h("td", { class: "c-person" }, person(e, { button: (ev) => { ev.stopPropagation(); select(id); } })),
-        h("td", { class: "c-kind" }, h("span", { class: `pill ${t === "in" ? "blue" : "orange"}` }, t === "in" ? "새로 포함" : "제외")),
+        h("td", { class: "c-kind" }, h("span", { class: `pill ${t === "in" ? "blue" : "orange"}` }, t === "in" ? "새로 포함" : "제외"),
+          (() => { const a = agreement(e, t); return h("div", { class: `agree${a.same === a.total ? "" : " mixed"}` }, agreeText(a)); })()),
         h("td", { class: "c-rater" }, raterCell(e.rater_id, false)),
         h("td", { class: "num c-score" }, f2(e.rating_score), h("span", { class: "arrow" }, "→"), h("b", {}, f2(e[`adj_${m.model}`]))),
         h("td", { class: "c-dec" }, decideButtons(id)),
@@ -446,6 +453,8 @@ function renderDetail(L, rows) {
       h("button", { type: "button", class: "icon-btn sheet-close", id: "sheet-close", "aria-label": "상세 닫기", onclick: closeSheet }, icon("x"))),
     h("div", { class: "d-body" },
       why,
+      (() => { const a = agreement(e, t); return h("p", { class: `agree${a.same === a.total ? "" : " mixed"}` },
+        a.same === a.total ? `보정 방식 ${a.total}개 모두 같은 결과 · 우선 검토` : `보정 방식 ${a.total}개 중 ${a.same}개만 같은 결과 · 평가 근거와 목표 난이도를 확인하세요`); })(),
       h("dl", { class: "d-stats" },
         h("div", {}, h("dt", {}, "원점수"), h("dd", {}, f2(e.rating_score), h("small", {}, `${e.raw_rank}위`))),
         h("div", {}, h("dt", {}, "보정점수"), h("dd", {}, f2(adj), h("small", {}, `${ar}위`))),
@@ -487,6 +496,7 @@ function renderFinal() {
     h("span", { class: "fb-num" }, `${L.finalRows.length}명`),
     h("span", { class: "fb-text" }, L.open ? `확정 전 · 미결정 ${L.open}명은 명단에서 빠져 있습니다` : `검토 완료 · 면담 가능 ${S.k}명 기준`),
     L.noReason.length ? h("span", { class: "pill red" }, `사유 미입력 ${L.noReason.length}`) : null,
+    !L.open && L.finalRows.length !== S.k ? h("span", { class: "pill red" }, `면담 가능 인원보다 ${Math.abs(L.finalRows.length - S.k)}명 ${L.finalRows.length > S.k ? "많음" : "적음"}`) : null,
     h("span", { class: "spacer" }),
     L.open ? h("button", { type: "button", class: "btn", onclick: () => { S.f = { ...S.f, state: "open" }; go("review"); } }, "미결정 검토하기", icon("arrow")) : null);
   $("final-note").textContent = `${MODEL_LABEL[m.model]} · 보정 순위순`;
@@ -566,11 +576,11 @@ function exportLog() {
   const label = { in: "보정 후 새로 포함", out: "보정 후 제외" };
   const choice = (v) => (v === true ? "포함" : v === false ? "제외" : "미결정");
   download(`보정검토기록_${stamp()}.csv`,
-    ["사번", "이름", "부서", "직급", "평가자", "평가자성향", "원점수", "원순위", "보정점수", "보정순위", "구분", "면담", "사유", "보정방식", "면담가능인원"],
+    ["사번", "이름", "부서", "직급", "평가자", "평가자성향", "원점수", "원순위", "보정점수", "보정순위", "구분", "모형일치", "면담", "사유", "보정방식", "면담가능인원"],
     [...L.both.map((e) => ({ t: "both", e })), ...L.changed].map(({ t, e }) => [
       e.employee_id, e.employee_name || "", e.department, e.job_level, raterName(e.rater_id), raterOf(e.rater_id).effect.toFixed(4),
       e.rating_score, e.raw_rank, e[`adj_${m.model}`], e[L.key],
-      t === "both" ? "공통" : label[t], t === "both" ? "포함" : choice(dec(e.employee_id).include), dec(e.employee_id).reason, MODEL_LABEL[m.model], S.k]));
+      t === "both" ? "공통" : label[t], agreeText(agreement(e, t === "both" ? "in" : t)), t === "both" ? "포함" : choice(dec(e.employee_id).include), dec(e.employee_id).reason, MODEL_LABEL[m.model], S.k]));
   toast(`검토 기록 ${L.both.length + L.changed.length}행을 내보냈습니다`);
 }
 
@@ -618,7 +628,7 @@ $("lnb-toggle").addEventListener("click", () => {
   const on = !$("app").classList.toggle("lnb-off");
   $("lnb-toggle").setAttribute("aria-expanded", String(on));
 });
-$("btn-demo").addEventListener("click", () => load(fetch("/api/demo"), "데모 · 한빛제조 (가상)"));
+$("btn-demo").addEventListener("click", () => { if (!S.loading) load(fetch("/api/demo"), "데모 · 한빛제조 (가상)"); });
 const upload = (f) => {
   if (!f) return;
   const fd = new FormData(); fd.append("file", f);
