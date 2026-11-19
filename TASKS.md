@@ -18,7 +18,7 @@
 - [x] 디자인 2차: ERP 셸(GNB·LNB·조회조건·목록-상세·상태바) + HR SaaS 레퍼런스(사람 우선 셀, 보정 보드, 상세 패널)
 - [x] 문구: korean-copy 스킬(im-not-ai 원리 요약)로 문단 → 라벨·표
 - [x] 선택 열 employee_name / rater_name (+ 테스트), 데모에 가상 이름
-- [ ] ui-reviewer 2차 검토 반영
+- [x] ui-reviewer 2차 차단 8건 반영 (대비, 화면 전환·필터·일괄 포커스, 상태바 live 제거, 보드 SVG role, 근거 재시도, 인쇄 고지)
 - [ ] /verify 통과
 
 ## 다음 (PoC 이후)

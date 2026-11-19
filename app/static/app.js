@@ -47,11 +47,14 @@ const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((c) => c 
 const icon = (name) => { const v = s("svg", { class: "i", "aria-hidden": "true" }); v.append(s("use", { href: `#i-${name}` })); return v; };
 
 // 다시 그려도 키보드 포커스를 잃지 않게 data-fid로 복원 (WCAG 2.4.3)
-function keepFocus(fn) {
+function keepFocus(fn, fallback) {
   const fid = document.activeElement?.dataset?.fid;
   fn();
-  if (fid) document.querySelector(`[data-fid="${CSS.escape(fid)}"]`)?.focus();
+  if (!fid) return;
+  const el = document.querySelector(`[data-fid="${CSS.escape(fid)}"]`) || fallback?.();
+  el?.focus();
 }
+const reviewFallback = () => document.querySelector("#detail .decide button") || $("ck-all");
 function setStatus(msg, kind = "", list = []) {
   const el = $("status");
   el.className = "status " + kind;
@@ -101,10 +104,10 @@ async function load(promise, label) {
     if (!body.models.some((m) => m.model === S.model && m.status !== "failed")) S.model = body.models.find((m) => m.status !== "failed")?.model;
     const failed = body.models.filter((m) => m.status === "failed").map((m) => `${MODEL_LABEL[m.model]} 모형 수렴 실패 · 제외`);
     const notes = [...body.warnings, ...failed];
-    setStatus(notes.length ? "데이터 확인 필요" : "", notes.length ? "warn" : "", notes);
     fillConditions();
     toast(`${body.profile.n.toLocaleString()}명 분석 완료`);
     go("summary");
+    if (notes.length) setStatus("데이터 확인 필요", "warn", notes);
   } catch {
     setStatus("서버 연결 실패 · 앱 실행 상태를 확인해 주세요", "error");
   }
@@ -140,7 +143,9 @@ function go(view) {
   if (location.hash.slice(1) !== view) { location.hash = view; return; }
   route();
 }
+let firstRoute = true;
 function route() {
+  setStatus("");
   let view = location.hash.slice(1) || "load";
   if (!VIEWS[view]) view = "load";
   if (VIEWS[view].needs && !S.data) { setStatus("데이터를 먼저 불러오세요"); view = "load"; }
@@ -158,6 +163,8 @@ function route() {
   $("cond-review").hidden = !v.condReview;
   $("main").scrollTop = 0;
   render();
+  if (!firstRoute) $("page-title").focus({ preventScroll: true });
+  firstRoute = false;
 }
 function renderActions() {
   const L = S.data ? lists() : null;
@@ -178,7 +185,7 @@ function fillConditions() {
   const opt = (v, label) => h("option", { value: v }, label);
   const depts = [...new Set(d.employees.map((e) => e.department))].sort();
   $("f-dept").replaceChildren(opt("", "전체"), ...depts.map((x) => opt(x, x)));
-  $("f-rater").replaceChildren(opt("", "전체"), ...d.models[0].raters.map((r) => opt(r.rater_id, r.rater_name ? `${r.rater_name} (${r.rater_id})` : r.rater_id)));
+  $("f-rater").replaceChildren(opt("", "전체"), ...d.models.find((m) => m.status !== "failed").raters.map((r) => opt(r.rater_id, r.rater_name ? `${r.rater_name} (${r.rater_id})` : r.rater_id)));
   $("cap").max = d.profile.n;
 }
 function render() {
@@ -237,7 +244,7 @@ function renderSummary() {
   $("top-raters").replaceChildren(...[...m.raters].sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect)).slice(0, 6).map((r) => {
     const w = (Math.abs(r.effect) / max) * 50;
     const open = () => { S.f = { ...S.f, rater: r.rater_id, dept: "" }; go("review"); };
-    return h("li", { tabindex: "0", onclick: open, onkeydown: (ev) => { if (ev.key === "Enter") open(); } },
+    return h("li", { tabindex: "0", onclick: open, onkeydown: activate(open) },
       raterCell(r.rater_id),
       h("div", { class: "mini-lean", "aria-hidden": "true" }, h("span", { class: r.effect >= 0 ? "up" : "down", style: r.effect >= 0 ? `left:50%;width:${w}%` : `left:${50 - w}%;width:${w}%` })),
       h("span", { class: "moves" }, moves[r.rater_id] ? `변동 ${moves[r.rater_id]}` : "–"));
@@ -253,7 +260,7 @@ function renderSummary() {
   for (const e of L.left) byDept.get(e.department).out++;
   $("dept-body").replaceChildren(...[...byDept].sort((a, b) => (b[1].in + b[1].out) - (a[1].in + a[1].out)).map(([dept, r]) => {
     const open = () => { S.f = { ...S.f, dept, rater: "" }; go("review"); };
-    return h("tr", { tabindex: "0", style: "cursor:pointer", onclick: open, onkeydown: (ev) => { if (ev.key === "Enter") open(); } },
+    return h("tr", { tabindex: "0", style: "cursor:pointer", onclick: open, onkeydown: activate(open) },
       h("th", { scope: "row" }, dept), h("td", { class: "num" }, r.raw),
       h("td", { class: "num" }, r.in ? h("span", { class: "pill blue" }, `+${r.in}`) : "–"),
       h("td", { class: "num" }, r.out ? h("span", { class: "pill orange" }, `−${r.out}`) : "–"));
@@ -297,13 +304,13 @@ function renderBoard(L) {
       const kd = kind(e);
       if (kd === "none") return null;
       const attrs = { cx: X(e.raw_rank), cy: Y(e[key]), r: kd === "both" ? 3.5 : 5, class: kd };
-      if (kd !== "both") Object.assign(attrs, { tabindex: "0", role: "button", "aria-label": `${empName(e)} ${e.raw_rank}위에서 ${e[key]}위`, onclick: () => open(e), onkeydown: (ev) => { if (ev.key === "Enter") open(e); } });
+      if (kd !== "both") Object.assign(attrs, { tabindex: "0", role: "button", "aria-label": `${empName(e)} ${e.raw_rank}위에서 ${e[key]}위`, onclick: () => open(e), onkeydown: activate(() => open(e)) });
       return s("circle", attrs, s("title", {}, `${empName(e)} (${e.employee_id}) · 원점수 ${e.raw_rank}위 → 보정 ${e[key]}위`));
     }),
     q(ml + 12, mt + 20, "그대로 포함", L.both.length, "#4e5968"),
     q(ml + pw - 12, mt + 20, "보정 후 새로 포함", L.entered.length, "#1d4fb8", "end"),
-    q(ml + 12, mt + ph - 32, "보정 후 제외", L.left.length, "#b4530a"),
-    q(ml + pw - 12, mt + ph - 32, "명단 밖", "", "#8b95a1", "end"),
+    q(ml + 12, mt + ph - 32, "보정 후 제외", L.left.length, "#a34a08"),
+    q(ml + pw - 12, mt + ph - 32, "명단 밖", "", "#5a6472", "end"),
   );
   $("board-desc").textContent = `면담 경계 ${k}위 기준 그대로 포함 ${L.both.length}명, 보정 후 새로 포함 ${L.entered.length}명, 보정 후 제외 ${L.left.length}명`;
 }
@@ -340,7 +347,7 @@ function decideButtons(id, size = "") {
   const st = dec(id);
   const b = (val, label, cls, ic) => h("button", {
     type: "button", class: cls, "aria-pressed": String(st.include === val), "data-fid": `dec:${size}:${id}:${cls}`,
-    onclick: (ev) => { ev.stopPropagation(); setDecision(id, val); keepFocus(render); },
+    onclick: (ev) => { ev.stopPropagation(); setDecision(id, val); keepFocus(render, reviewFallback); },
   }, icon(ic), label);
   return h("div", { class: `decide${size ? " lg" : ""}`, role: "group", "aria-label": "면담 포함 여부" }, b(true, "포함", "inc", "check"), b(false, "제외", "exc", "x"));
 }
@@ -426,7 +433,7 @@ function renderRaters() {
   $("rater-body").replaceChildren(...[...m.raters].sort((a, b) => a.effect - b.effect).map((r) => {
     const w = (Math.abs(r.effect) / max) * 50;
     const open = () => { S.f = { ...S.f, rater: r.rater_id, dept: "" }; go("review"); };
-    return h("tr", { tabindex: "0", onclick: open, onkeydown: (ev) => { if (ev.key === "Enter") open(); } },
+    return h("tr", { tabindex: "0", onclick: open, onkeydown: activate(open) },
       h("th", { scope: "row" }, h("div", { class: "person" }, avatar(r.rater_id, r.rater_name || r.rater_id, "sm"), h("span", {}, r.rater_name || r.rater_id, " ", h("span", { class: "person-sub" }, r.rater_id)))),
       h("td", { class: "num" }, r.n),
       h("td", {}, h("div", { class: "lean", "aria-hidden": "true" }, h("span", { class: r.effect >= 0 ? "up" : "down", style: r.effect >= 0 ? `left:50%;width:${w}%` : `left:${50 - w}%;width:${w}%` }))),
@@ -473,7 +480,7 @@ async function renderEvidence() {
     } catch (err) {
       body.replaceChildren(h("tr", { class: "empty-row" }, h("td", { colspan: 8 }, `분석 근거를 불러오지 못했습니다 · ${err.message}`)));
       lead.replaceChildren();
-      setStatus("분석 근거 불러오기 실패 · 메뉴를 다시 열면 재시도합니다", "error");
+      setStatus("분석 근거 불러오기 실패 · 메뉴를 다시 누르면 재시도합니다", "error");
       return;
     }
   }
@@ -534,6 +541,14 @@ function exportLog() {
 
 /* ---------- 이벤트 ---------- */
 window.addEventListener("hashchange", route);
+document.addEventListener("click", (e) => {
+  const a = e.target.closest?.('a[href^="#"]');
+  if (a && a.getAttribute("href") === location.hash) route();
+});
+// 768px 이하에서는 메뉴가 닫힌 채 시작
+if (matchMedia("(max-width: 768px)").matches) $("lnb-toggle").setAttribute("aria-expanded", "false");
+// 행·점은 Enter와 Space 모두로 실행
+const activate = (fn) => (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } };
 window.addEventListener("beforeunload", (e) => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
 $("lnb-toggle").addEventListener("click", () => {
   const app = $("app");
@@ -573,6 +588,7 @@ const bulk = (val) => {
   const n = S.checked.size;
   for (const id of S.checked) S.decisions.set(id, { ...dec(id), include: val });
   S.dirty = true; S.checked.clear(); render();
+  $("ck-all").focus();
   toast(`${n}명 ${val ? "포함" : "제외"} 처리 · 사유를 입력하세요`);
 };
 $("bulk-inc").addEventListener("click", () => bulk(true));

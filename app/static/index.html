@@ -56,7 +56,7 @@
     <div class="page-head">
       <div class="page-title">
         <div class="crumb" id="crumb"></div>
-        <h1 id="page-title"></h1>
+        <h1 id="page-title" tabindex="-1"></h1>
       </div>
       <div class="page-actions" id="page-actions"></div>
     </div>
@@ -152,7 +152,7 @@
             <h2>보정 보드</h2>
             <span class="card-meta">원점수 순위 × 보정 순위 · 점을 누르면 검토 화면으로 이동</span>
           </div>
-          <div class="board-wrap"><svg id="board" class="board" role="img" aria-labelledby="board-desc"></svg><p class="sr-only" id="board-desc"></p></div>
+          <div class="board-wrap"><svg id="board" class="board" role="group" aria-labelledby="board-desc"></svg><p class="sr-only" id="board-desc"></p></div>
           <div class="board-legend"><span><i class="lg-dot both"></i>그대로 포함</span><span><i class="lg-dot in"></i>보정 후 새로 포함</span><span><i class="lg-dot out"></i>보정 후 제외</span><span><i class="lg-line"></i>면담 경계</span></div>
         </div>
         <div class="stack">
@@ -271,7 +271,7 @@
     </section>
   </main>
 
-  <footer class="statusbar" id="statusbar" aria-live="polite">데이터 없음</footer>
+  <footer class="statusbar" id="statusbar">데이터 없음</footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
