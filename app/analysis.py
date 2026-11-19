@@ -10,6 +10,7 @@ import statsmodels.formula.api as smf
 
 REQUIRED = ["employee_id", "rater_id", "department", "job_level", "tenure_years", "rating_score"]
 OPTIONAL = ["goal_difficulty"]
+NAMES = ["employee_name", "rater_name"]  # 선택: 화면 표시용 이름. 모형에는 쓰지 않음
 MODEL_SPECS = {
     "unadjusted": "rating_score ~ 1",
     "baseline": "rating_score ~ C(department) + C(job_level) + tenure_years",
@@ -41,10 +42,13 @@ def validate(raw: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     missing = [c for c in REQUIRED if c not in raw.columns]
     if missing:
         raise ValidationError([f"필수 열이 없습니다: {', '.join(missing)}"])
-    cols = REQUIRED + [c for c in OPTIONAL if c in raw.columns]
+    cols = REQUIRED + [c for c in OPTIONAL + NAMES if c in raw.columns]
     df = raw[cols].copy()  # 정답 성과 열 등 목록 밖 열은 여기서 버린다 (prd.md 4절)
     for c in ["employee_id", "rater_id", "department", "job_level"]:
         df[c] = df[c].astype("string").str.strip()
+    for c in NAMES:
+        if c in df:
+            df[c] = df[c].astype("string").str.strip().fillna("")
     for c in ["tenure_years", "rating_score"]:
         num = pd.to_numeric(df[c], errors="coerce")
         bad = num.isna() & df[c].notna()
@@ -124,7 +128,8 @@ def _num(x) -> float | None:
 def analyze(raw: pd.DataFrame) -> dict:
     df, warns = validate(raw)
     n = len(df)
-    emp = df[["employee_id", "rater_id", "department", "job_level", "rating_score"]].copy()
+    emp = df[["employee_id", "rater_id", "department", "job_level", "rating_score"] + [c for c in ["employee_name"] if c in df]].copy()
+    rater_names = df.groupby("rater_id")["rater_name"].first().to_dict() if "rater_name" in df else {}
     emp["raw_rank"] = bottom_rank(df["employee_id"], df["rating_score"])
     grp = df.groupby("rater_id")["rating_score"].agg(["size", "mean"])
     models = []
@@ -150,7 +155,7 @@ def analyze(raw: pd.DataFrame) -> dict:
         m.update({
             "rater_variance": rv, "rater_sd": math.sqrt(rv), "residual_variance": resid,
             "icc": rv / (rv + resid), "optimizer": fit["optimizer"], "cutoffs": cut,
-            "raters": [{"rater_id": r, "n": int(grp.loc[r, "size"]), "raw_mean": float(grp.loc[r, "mean"]),
+            "raters": [{"rater_id": r, "rater_name": str(rater_names.get(r, "")), "n": int(grp.loc[r, "size"]), "raw_mean": float(grp.loc[r, "mean"]),
                         "effect": eff[r], "adjusted_mean": float(grp.loc[r, "mean"] - eff[r])} for r in grp.index],
         })
         models.append(m)

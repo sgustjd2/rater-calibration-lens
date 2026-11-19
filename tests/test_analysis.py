@@ -67,3 +67,13 @@ def test_validation_warns_small_raters():
     df, _ = generate(n=100, rater_sd=0.2, seed=5)  # 25명 평가자, 평가자당 4명
     _, warnings = analysis.validate(df)
     assert any("평가자당" in w for w in warnings)
+
+
+def test_names_pass_through_and_optional():
+    df, _ = generate(n=100, rater_sd=0.2, seed=6)
+    r = analysis.analyze(df)
+    assert r["employees"][0]["employee_name"]
+    assert all(x["rater_name"] for x in r["models"][0]["raters"])
+    r2 = analysis.analyze(df.drop(columns=["employee_name", "rater_name"]))
+    assert "employee_name" not in r2["employees"][0]
+    assert r2["models"][1]["rater_sd"] == pytest.approx(r["models"][1]["rater_sd"])

@@ -7,12 +7,30 @@
 - [x] git init + .gitignore
 
 ## 개발
-- [ ] app/analysis.py — 검증, MixedLM 3모형, 순위 지표 (+ tests/test_analysis.py)
-- [ ] app/demo.py — 가상 데모 데이터 (기말 생성식)
-- [ ] data/evidence.json — 기말 simulation_summary final 단계 요약
-- [ ] app/main.py — /api/demo, /api/analyze, /api/evidence (+ tests/test_api.py)
-- [ ] app/static — stageshow로 PoC 화면 (KPI, 평가자 효과, 명단 비교, 검토·사유, CSV, 검증 근거)
-- [ ] stats-reviewer, ui-reviewer 검토 반영
+- [x] app/analysis.py — 검증, MixedLM 3모형, 순위 지표 (+ tests/test_analysis.py)
+- [x] app/demo.py — 가상 데모 데이터 (기말 생성식)
+- [x] data/evidence.json — 기말 simulation_summary final 단계 요약
+- [x] app/main.py — /api/demo, /api/analyze, /api/evidence, /api/template.csv, /api/demo.csv (+ tests/test_api.py)
+- [x] app/static — KPI, 평가자 효과, 명단 비교, 검토·사유, CSV, 검증 근거 (stageshow craft 원칙 적용)
+- [x] 중간계획서 피드백 반영: 조직 맥락(가상 조직 시나리오, 면담 가능 인원 입력), 가상데이터셋 다운로드
+- [x] stats-reviewer 검토: 차단 없음 (기말 결과표 재현 일치: 교체율 23%, 겹침 77)
+- [x] ui-reviewer 1차 차단 3건 반영 (입력 테두리 대비, 포커스 유실, 근거 탭 상태)
+- [x] 디자인 2차: ERP 셸(GNB·LNB·조회조건·목록-상세·상태바) + HR SaaS 레퍼런스(사람 우선 셀, 보정 보드, 상세 패널)
+- [x] 문구: korean-copy 스킬(im-not-ai 원리 요약)로 문단 → 라벨·표
+- [x] 선택 열 employee_name / rater_name (+ 테스트), 데모에 가상 이름
+- [ ] ui-reviewer 2차 검토 반영
 - [ ] /verify 통과
 
+## 다음 (PoC 이후)
+- [ ] 비즈니스 모델 검증: HR 실무자 인터뷰 10명 (prd.md 8절 가설 표)
+- [ ] 발표용 데모 영상/히어로 이미지 (stageshow React 키트, 필요 시)
+
 ## 발견
+- designrefs.com은 레퍼런스 사이트 링크 모음(HR 항목 없음). Nicelydone 검색은 로그인 필요. 같은 업종 공개 제품 화면(Lattice 성과관리)에서 구조만 참고.
+- 정적 파일이 브라우저 캐시에서 예전 버전으로 뜸 → Cache-Control: no-cache 미들웨어.
+- `[hidden]`이 `display:flex`에 지는 문제 → 전역 `[hidden]{display:none!important}`.
+- im-not-ai는 설치하지 않고 원리만 `.claude/skills/korean-copy`로 정리 (외부 코드 미설치).
+- 세션 중 만든 `.claude/agents/*`는 다음 세션부터 subagent_type으로 등록된다. 이번엔 general-purpose에 정의 파일을 읽혀 실행.
+- PowerShell 파이프는 stdin에 BOM을 붙인다 → hooks는 utf-8-sig로 읽음.
+- 방향 색: 관대/엄격, 들어옴/빠짐은 판단이 아니므로 녹/적 대신 남색/회색 중립 2색.
+- 면담 인원 k는 화면에서 임의 입력 → 교체율은 프론트에서 순위로 계산. 백엔드 cutoffs(10/20/30)는 테스트·참조용.

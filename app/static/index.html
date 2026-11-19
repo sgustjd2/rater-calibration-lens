@@ -4,116 +4,276 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rater Calibration Lens</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="brand">Rater Calibration Lens</div>
-  <div class="source" id="source" aria-live="polite">데이터 없음</div>
-  <div class="actions">
-    <a class="btn ghost" href="/api/template.csv" download>템플릿 받기</a>
-    <a class="btn ghost" href="/api/demo.csv" download>가상 데이터셋</a>
-    <button class="btn ghost" id="btn-demo" type="button">데모 데이터</button>
-    <label class="btn primary" for="file">파일 업로드</label>
-    <input id="file" type="file" accept=".csv,.xlsx" class="sr-only">
-  </div>
-</header>
+<!-- 아이콘: Lucide (ISC) 일부 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></symbol>
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+    <symbol id="i-review" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
+    <symbol id="i-final" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  </defs>
+</svg>
 
-<p class="notice" role="note">
-  <strong>검토 보조 자료입니다.</strong> 보정 결과를 자동 적용하지 않으며 징계·보상의 근거로 쓰지 않습니다.
-  직원별 평가자가 한 명이면 보정 명단이 더 정확하다고 단정할 수 없습니다. 바뀐 사람마다 사람이 결정하고 사유를 남깁니다.
-</p>
-
-<main>
-  <div id="status" class="status" role="status" aria-live="polite"></div>
-
-  <section id="empty" class="empty">
-    <h1>평가자 차이를 반영하면 면담 명단이 얼마나 바뀌는지 확인합니다</h1>
-    <p>성과평가 CSV 또는 xlsx를 올리세요. 필수 열: <code>employee_id, rater_id, department, job_level, tenure_years, rating_score</code>, 선택 열: <code>goal_difficulty</code>. 파일은 저장하지 않습니다.</p>
-    <div class="scenario">
-      <div class="scenario-title">데모 시나리오 · 가상 조직</div>
-      <p>직원 500명 중견 제조·서비스 기업. 반기 성과평가에서 평가자(팀장) 25명이 부서와 무관하게 배정된 직원 20명씩을 1~5점(소수 2자리)으로 평가하는 교차평가 구조입니다. HRBP 2명이 평가 후 4주 동안 성과개선 면담을 진행하며, 한 주기 면담 가능 인원은 약 100명(전체의 20%)입니다.</p>
-      <p>데이터는 기말 분석의 생성식(평균 4.08, 성과 계수 0.4, 오차 SD 0.3, 평가자 효과 SD 0.2)으로 만든 가상 인물입니다. 실제 직원 정보가 아닙니다.</p>
+<div class="app" id="app">
+  <header class="top">
+    <button class="icon-btn" type="button" id="lnb-toggle" aria-controls="lnb" aria-expanded="true" aria-label="메뉴"><svg class="i"><use href="#i-menu"/></svg></button>
+    <div class="logo">Rater Calibration Lens</div>
+    <span class="top-sep"></span>
+    <div class="context"><span>한빛제조 (가상)</span><span class="dim">2026 하반기 성과평가</span></div>
+    <div class="top-right">
+      <span class="who-chip"><span class="av sm" data-tone="0">HR</span>인사팀 담당자</span>
     </div>
-    <div class="row-gap">
-      <button class="btn primary" type="button" data-demo>데모 데이터로 시작</button>
-      <a class="btn ghost" href="/api/demo.csv" download>가상 데이터셋 받기 (500명)</a>
-      <a class="btn ghost" href="/api/template.csv" download>템플릿 받기</a>
-    </div>
-  </section>
+  </header>
 
-  <section id="result" hidden>
-    <div class="controls">
-      <div class="seg" role="radiogroup" aria-label="모형" id="seg-model"></div>
-      <div class="cap-group"><label for="cap">면담 가능 인원</label><input id="cap" type="number" min="1" step="1" inputmode="numeric"><span class="muted-inline">명</span>
-        <div class="seg" role="radiogroup" aria-label="면담 인원 빠른 선택" id="seg-cut"></div></div>
-    </div>
-    <ul id="warnings" class="warnings"></ul>
+  <nav class="lnb" id="lnb" aria-label="메뉴">
+    <div class="lnb-group">평가 보정</div>
+    <a href="#load" data-view="load"><svg class="i"><use href="#i-upload"/></svg>데이터 불러오기<span class="done" id="done-load" aria-label="완료"><svg class="i"><use href="#i-check"/></svg></span></a>
+    <a href="#summary" data-view="summary"><svg class="i"><use href="#i-dashboard"/></svg>보정 결과 요약</a>
+    <a href="#review" data-view="review"><svg class="i"><use href="#i-review"/></svg>면담 대상 검토<span class="badge" id="b-review"></span><span class="done" id="done-review" aria-label="완료"><svg class="i"><use href="#i-check"/></svg></span></a>
+    <a href="#raters" data-view="raters"><svg class="i"><use href="#i-scale"/></svg>평가자 성향</a>
+    <a href="#final" data-view="final"><svg class="i"><use href="#i-final"/></svg>최종 면담 명단<span class="badge quiet" id="b-final"></span></a>
+    <div class="lnb-group">기준 정보</div>
+    <a href="#evidence" data-view="evidence"><svg class="i"><use href="#i-book"/></svg>분석 근거</a>
+    <div class="lnb-foot" id="lnb-foot"></div>
+  </nav>
 
-    <div class="kpis">
-      <div class="kpi hero">
-        <div class="kpi-label">보정 후 바뀌는 인원</div>
-        <div class="kpi-value"><span id="k-changed">–</span><span class="unit" id="k-of"></span></div>
-        <div class="kpi-sub" id="k-turn"></div>
+  <main class="content" id="main" tabindex="-1">
+    <div class="page-head">
+      <div class="page-title">
+        <div class="crumb" id="crumb"></div>
+        <h1 id="page-title"></h1>
       </div>
-      <div class="kpi"><div class="kpi-label">평가자 SD · ICC</div><div class="kpi-num" id="k-sd">–</div><div class="kpi-sub">평가자 효과 크기, 점수 분산 중 평가자 몫</div></div>
-      <div class="kpi"><div class="kpi-label">순위 상관 (Spearman ρ)</div><div class="kpi-num" id="k-rho">–</div><div class="kpi-sub">원점수 순위와 보정 순위</div></div>
-      <div class="kpi"><div class="kpi-label">대상</div><div class="kpi-num" id="k-n">–</div><div class="kpi-sub" id="k-n-sub"></div></div>
+      <div class="page-actions" id="page-actions"></div>
     </div>
+    <div class="guard" role="note"><svg class="i"><use href="#i-info"/></svg><b>검토 보조 자료</b><span>자동 적용 안 함</span><span>징계·보상 근거 아님</span><a href="#evidence">해석 범위</a></div>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
 
-    <div class="tabs" role="tablist" aria-label="결과 보기">
-      <button role="tab" id="tab-review" aria-controls="panel-review" aria-selected="true">명단 검토</button>
-      <button role="tab" id="tab-raters" aria-controls="panel-raters" aria-selected="false" tabindex="-1">평가자 효과</button>
-      <button role="tab" id="tab-evidence" aria-controls="panel-evidence" aria-selected="false" tabindex="-1">검증 근거</button>
-    </div>
+    <!-- 조회조건 -->
+    <form class="filters" id="cond" onsubmit="return false" aria-label="조회조건" hidden>
+      <div class="f-item">
+        <label for="model">보정 방식</label>
+        <select id="model"></select>
+      </div>
+      <div class="f-item">
+        <label for="cap">면담 가능 인원</label>
+        <div class="cap"><input id="cap" type="number" min="1" step="1" inputmode="numeric"><span>명</span><span class="presets" id="presets"></span></div>
+      </div>
+      <div class="f-review" id="cond-review">
+        <div class="f-item"><label for="f-kind">구분</label><select id="f-kind"><option value="">전체</option><option value="in">새로 포함</option><option value="out">제외</option></select></div>
+        <div class="f-item"><label for="f-dept">부서</label><select id="f-dept"></select></div>
+        <div class="f-item"><label for="f-rater">평가자</label><select id="f-rater"></select></div>
+        <div class="f-item"><label for="f-state">처리 상태</label><select id="f-state"><option value="">전체</option><option value="open">미결정</option><option value="noreason">사유 미입력</option><option value="done">결정 완료</option></select></div>
+        <div class="f-item"><label for="f-q">검색</label><div class="search"><svg class="i"><use href="#i-search"/></svg><input id="f-q" type="search" placeholder="이름 또는 사번"></div></div>
+        <button class="btn ghost" type="button" id="f-reset">초기화</button>
+      </div>
+    </form>
 
-    <div role="tabpanel" id="panel-review" aria-labelledby="tab-review">
-      <div class="panel-head">
-        <div id="progress" class="muted" aria-live="polite"></div>
-        <label class="check"><input type="checkbox" id="only-open"> 미결정만 보기</label>
-        <button class="btn primary" type="button" id="btn-export">검토 결과 CSV</button>
+    <!-- 불러오기 -->
+    <section class="view" data-for="load">
+      <div class="load-grid">
+        <div class="card load-main">
+          <div id="drop" class="drop" tabindex="0" role="button" aria-describedby="drop-help">
+            <span class="drop-icon"><svg class="i lg"><use href="#i-upload"/></svg></span>
+            <div class="drop-title">평가 파일을 끌어놓거나 클릭</div>
+            <div class="drop-help" id="drop-help">CSV · xlsx · 5MB 이하 · 서버에 저장하지 않음</div>
+          </div>
+          <input id="file" type="file" accept=".csv,.xlsx" class="sr-only" tabindex="-1">
+          <div class="or"><span>또는</span></div>
+          <div class="demo-cta">
+            <div>
+              <div class="demo-title">데모 조직으로 시작</div>
+              <div class="demo-sub">한빛제조 (가상) · 500명 · 평가자 25명</div>
+            </div>
+            <button class="btn primary" type="button" id="btn-demo">데모 시작<svg class="i"><use href="#i-arrow"/></svg></button>
+          </div>
+          <div class="files">
+            <a class="file-link" href="/api/template.csv" download><svg class="i"><use href="#i-file"/></svg>입력 양식 (CSV)</a>
+            <a class="file-link" href="/api/demo.csv" download><svg class="i"><use href="#i-download"/></svg>가상 데이터셋 500명</a>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <div class="card-head"><h2>입력 항목</h2></div>
+            <table class="tbl kv-cols">
+              <caption class="sr-only">업로드 파일 열 정의</caption>
+              <thead><tr><th scope="col">열</th><th scope="col">내용</th><th scope="col">필수</th></tr></thead>
+              <tbody>
+                <tr><td class="code">employee_id</td><td>사번</td><td><span class="pill blue">필수</span></td></tr>
+                <tr><td class="code">rater_id</td><td>평가자 ID</td><td><span class="pill blue">필수</span></td></tr>
+                <tr><td class="code">department</td><td>부서</td><td><span class="pill blue">필수</span></td></tr>
+                <tr><td class="code">job_level</td><td>직급</td><td><span class="pill blue">필수</span></td></tr>
+                <tr><td class="code">tenure_years</td><td>근속연수</td><td><span class="pill blue">필수</span></td></tr>
+                <tr><td class="code">rating_score</td><td>평가 점수</td><td><span class="pill blue">필수</span></td></tr>
+                <tr><td class="code">goal_difficulty</td><td>목표 난이도</td><td><span class="pill">선택</span></td></tr>
+                <tr><td class="code">employee_name</td><td>이름 (표시용)</td><td><span class="pill">선택</span></td></tr>
+                <tr><td class="code">rater_name</td><td>평가자 이름</td><td><span class="pill">선택</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>데모 조직</h2><span class="pill">가상</span></div>
+            <dl class="kv">
+              <dt>규모</dt><dd>500명 · 8개 부서</dd>
+              <dt>평가 제도</dt><dd>반기 · 1~5점 · 캘리브레이션 회의</dd>
+              <dt>평가자</dt><dd>팀장 25명 · 1인당 20명 · 교차평가</dd>
+              <dt>면담 자원</dt><dd>HRBP 2명 · 4주 · 약 100명</dd>
+            </dl>
+          </div>
+        </div>
       </div>
-      <div id="boundary" class="callout" hidden></div>
-      <div class="table-wrap">
-        <table class="grid">
-          <caption class="sr-only">원점수 명단과 보정 명단에서 바뀐 직원</caption>
-          <thead><tr>
-            <th scope="col">구분</th><th scope="col">직원</th><th scope="col">부서 · 직급</th><th scope="col">평가자 효과</th>
-            <th scope="col" class="num">원점수</th><th scope="col" class="num">원순위</th><th scope="col" class="num">보정점수</th><th scope="col" class="num">보정순위</th>
-            <th scope="col">결정</th><th scope="col">사유</th>
-          </tr></thead>
-          <tbody id="review-body"></tbody>
-        </table>
-      </div>
-    </div>
+    </section>
 
-    <div role="tabpanel" id="panel-raters" aria-labelledby="tab-raters" hidden>
-      <p class="muted">+는 관대(원점수가 높게 나옴), −는 엄격. 보정점수 = 원점수 − 평가자 효과.</p>
-      <div class="table-wrap">
-        <table class="grid">
-          <caption class="sr-only">평가자별 추정 효과</caption>
-          <thead><tr><th scope="col">평가자</th><th scope="col" class="num">인원</th><th scope="col" class="num">원평균</th><th scope="col" class="num">효과</th><th scope="col" class="bar-col">엄격 ← → 관대</th><th scope="col" class="num">보정평균</th></tr></thead>
-          <tbody id="rater-body"></tbody>
-        </table>
+    <!-- 요약 -->
+    <section class="view" data-for="summary" hidden>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-label">면담 가능 인원</div><div class="kpi-num" id="t-k"></div><div class="kpi-sub" id="t-k-sub"></div></div>
+        <div class="kpi"><div class="kpi-label">그대로 포함</div><div class="kpi-num" id="t-both"></div><div class="kpi-sub">원점수·보정 명단 공통</div></div>
+        <div class="kpi hl"><div class="kpi-label">검토 필요</div><div class="kpi-num" id="t-changed"></div><div class="kpi-sub" id="t-changed-sub"></div></div>
+        <div class="kpi"><div class="kpi-label">검토 진행</div><div class="kpi-num" id="t-done"></div><div class="meter" aria-hidden="true"><span id="t-bar"></span></div></div>
       </div>
-    </div>
+      <div class="board-grid">
+        <div class="card">
+          <div class="card-head">
+            <h2>보정 보드</h2>
+            <span class="card-meta">원점수 순위 × 보정 순위 · 점을 누르면 검토 화면으로 이동</span>
+          </div>
+          <div class="board-wrap"><svg id="board" class="board" role="img" aria-labelledby="board-desc"></svg><p class="sr-only" id="board-desc"></p></div>
+          <div class="board-legend"><span><i class="lg-dot both"></i>그대로 포함</span><span><i class="lg-dot in"></i>보정 후 새로 포함</span><span><i class="lg-dot out"></i>보정 후 제외</span><span><i class="lg-line"></i>면담 경계</span></div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <div class="card-head"><h2>성향이 큰 평가자</h2><a class="card-link" href="#raters">전체</a></div>
+            <ul class="rank-list" id="top-raters"></ul>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>부서별 명단 변동</h2></div>
+            <table class="tbl">
+              <caption class="sr-only">부서별 명단 변동</caption>
+              <thead><tr><th scope="col">부서</th><th scope="col" class="num">원점수 명단</th><th scope="col" class="num">새로 포함</th><th scope="col" class="num">제외</th></tr></thead>
+              <tbody id="dept-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <details class="tech"><summary>통계 세부</summary><p id="tech-body"></p></details>
+    </section>
 
-    <div role="tabpanel" id="panel-evidence" aria-labelledby="tab-evidence" hidden>
-      <p class="muted" id="evidence-intro"></p>
-      <div class="controls">
-        <div class="seg" role="radiogroup" aria-label="가상자료 규모" id="seg-ev-n"></div>
+    <!-- 검토 -->
+    <section class="view" data-for="review" hidden>
+      <div class="md">
+        <div class="card list">
+          <div class="card-head">
+            <h2>검토 대상</h2><span class="card-meta" id="r-count"></span>
+            <span class="spacer"></span>
+            <div class="bulk" id="bulk" hidden>
+              <span id="r-checked"></span>
+              <button class="btn sm" type="button" id="bulk-inc"><svg class="i"><use href="#i-check"/></svg>포함</button>
+              <button class="btn sm" type="button" id="bulk-exc"><svg class="i"><use href="#i-x"/></svg>제외</button>
+            </div>
+          </div>
+          <div id="boundary" class="callout" hidden></div>
+          <div class="table-wrap">
+            <table class="tbl rows">
+              <caption class="sr-only">보정 전후 면담 명단에서 바뀐 직원</caption>
+              <thead><tr>
+                <th scope="col" class="ck"><input type="checkbox" id="ck-all" aria-label="보이는 행 모두 선택"></th>
+                <th scope="col">직원</th>
+                <th scope="col">구분</th>
+                <th scope="col">평가자</th>
+                <th scope="col" class="num">원점수 → 보정</th>
+                <th scope="col">면담</th>
+                <th scope="col">사유</th>
+                <th scope="col" class="col-move">순위 이동</th>
+              </tr></thead>
+              <tbody id="review-body"></tbody>
+            </table>
+          </div>
+          <div class="list-foot"><span><i class="dot raw"></i>원점수 순위</span><span><i class="dot adj"></i>보정 순위</span><span><i class="edge"></i>면담 경계</span><span class="spacer"></span><span class="kbd-hint">상세 패널에서 <kbd>Enter</kbd> 다음 미결정</span></div>
+        </div>
+        <aside class="card detail" id="detail" aria-label="선택한 직원 상세"></aside>
       </div>
-      <div class="table-wrap">
-        <table class="grid">
-          <caption class="sr-only">가상자료 시뮬레이션: 원점수 대비 보정 명단의 선정오류 변화</caption>
-          <thead><tr><th scope="col" class="num">실제 평가자 SD</th><th scope="col">평가자 배정</th><th scope="col">모형</th><th scope="col" class="num">원점수 오류</th><th scope="col" class="num">보정 오류</th><th scope="col" class="num">Δ</th><th scope="col" class="num">MC 95% 구간</th><th scope="col">판정</th></tr></thead>
-          <tbody id="evidence-body"></tbody>
-        </table>
+      <datalist id="reasons">
+        <option value="평가자 성향 차이 확인, 보정 순위 따름">
+        <option value="직속 조직장 의견 확인, 원점수 유지">
+        <option value="목표 난이도가 높았던 점 고려">
+        <option value="추가 근거 부족, 원점수 유지">
+        <option value="최근 성과 기록 확인">
+      </datalist>
+    </section>
+
+    <!-- 평가자 -->
+    <section class="view" data-for="raters" hidden>
+      <div class="card">
+        <div class="card-head"><h2>평가자별 성향</h2><span class="card-meta">같은 부서·직급·근속 대비 점수 차 · 행을 누르면 해당 평가자의 검토 대상</span></div>
+        <div class="table-wrap">
+          <table class="tbl rows">
+            <caption class="sr-only">평가자별 추정 성향</caption>
+            <thead><tr><th scope="col">평가자</th><th scope="col" class="num">평가 인원</th><th scope="col" class="chart-col"><span class="axis"><span>엄격</span><span>관대</span></span></th><th scope="col" class="num">성향</th><th scope="col" class="num">원평균 → 보정</th><th scope="col" class="num">명단 변동</th></tr></thead>
+            <tbody id="rater-body"></tbody>
+          </table>
+        </div>
       </div>
-      <p class="muted small">선정오류 = 실제(생성) 성과 하위 k%와 선정 명단이 다른 비율. 가상 조건과 반복 오차만 설명하며, 실제 조직의 평가 편향이나 면담 효과를 검증한 결과가 아닙니다.</p>
-    </div>
-  </section>
-</main>
+    </section>
+
+    <!-- 최종 -->
+    <section class="view" data-for="final" hidden>
+      <div class="final-bar" id="final-bar"></div>
+      <div class="card">
+        <div class="card-head"><h2>최종 면담 명단</h2><span class="card-meta" id="final-note"></span></div>
+        <div class="table-wrap">
+          <table class="tbl rows">
+            <caption class="sr-only">최종 면담 명단</caption>
+            <thead><tr><th scope="col" class="num">No</th><th scope="col">직원</th><th scope="col">평가자</th><th scope="col" class="num">원점수 · 순위</th><th scope="col" class="num">보정점수 · 순위</th><th scope="col">포함 근거</th><th scope="col">사유</th></tr></thead>
+            <tbody id="final-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 근거 -->
+    <section class="view" data-for="evidence" hidden>
+      <div class="facts" id="evidence-lead"></div>
+      <div class="card">
+        <div class="card-head"><h2>해석 범위</h2></div>
+        <ul class="limits">
+          <li>직원당 평가자 1명이면 평가자 성향과 팀 실제 성과 차이를 완전히 분리할 수 없음</li>
+          <li>근거 수치는 정답 성과를 아는 가상 데이터 결과 · 실제 조직 검증 아님</li>
+          <li>명단 확정은 사람이 함 · 도구는 바뀐 사람만 표시</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>가상 데이터 시뮬레이션</h2><span class="card-meta">하위 20% · 조건별 1,000회</span><span class="spacer"></span>
+          <label for="ev-n" class="inline-label">조직 규모</label><select id="ev-n"><option value="500">500명</option><option value="1000">1,000명</option></select></div>
+        <div class="table-wrap">
+          <table class="tbl">
+            <caption class="sr-only">원점수 대비 보정 명단의 선정오류 변화</caption>
+            <thead><tr><th scope="col" class="num">평가자 차이 SD</th><th scope="col">평가자 배정</th><th scope="col">보정 방식</th><th scope="col" class="num">원점수 오류</th><th scope="col" class="num">보정 오류</th><th scope="col" class="num">차이</th><th scope="col" class="num">95% 구간</th><th scope="col">판정</th></tr></thead>
+            <tbody id="evidence-body"></tbody>
+          </table>
+        </div>
+        <p class="card-foot">선정오류 = 정답 성과 하위 20%와 선정 명단이 다른 비율 · 95% 구간 = 몬테카를로</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar" id="statusbar" aria-live="polite">데이터 없음</footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 </body>
 </html>

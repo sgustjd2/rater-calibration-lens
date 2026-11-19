@@ -17,6 +17,15 @@ MAX_BYTES = 5 * 1024 * 1024
 app = FastAPI(title="Rater Calibration Lens")
 
 
+@app.middleware("http")
+async def no_stale_static(request, call_next):
+    """정적 파일은 매번 재검증 (ETag) — 시연 중 예전 JS/CSS가 캐시에서 뜨는 것 방지."""
+    resp = await call_next(request)
+    if not request.url.path.startswith("/api"):
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 def _read_table(name: str, data: bytes) -> pd.DataFrame:
     suffix = Path(name).suffix.lower()
     if suffix == ".xlsx":

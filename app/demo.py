@@ -8,6 +8,16 @@ SCORE_MEAN, PERF_BETA, ERROR_SD = 4.08, 0.40, 0.30
 DEPARTMENTS = ["영업", "운영", "IT", "재무", "마케팅", "연구개발", "고객지원", "인사"]
 LEVELS = ["사원", "선임", "책임", "수석", "팀장"]
 LEVEL_P = [0.30, 0.30, 0.22, 0.12, 0.06]
+SURNAMES = list("김이박최정강조윤장임한오서신권황안송류홍")
+GIVEN = list("민서지현수영준우진하은도윤아성재경태희연주호")
+
+
+def _names(rng: np.random.Generator, k: int) -> list[str]:
+    """가상 한국어 이름 k개 (중복 없음)."""
+    out: dict[str, None] = {}  # dict = 삽입 순서 보존 → 시드가 같으면 이름도 같음 (set은 실행마다 순서가 바뀜)
+    while len(out) < k:
+        out[rng.choice(SURNAMES) + rng.choice(GIVEN) + rng.choice(GIVEN)] = None
+    return list(out)
 
 
 def generate(n: int = 500, rater_sd: float = 0.2, seed: int = 20261119) -> tuple[pd.DataFrame, dict[str, float]]:
@@ -31,4 +41,9 @@ def generate(n: int = 500, rater_sd: float = 0.2, seed: int = 20261119) -> tuple
         "goal_difficulty": np.round(np.clip(rng.normal(2.91, 0.61, n), 1, 5), 2),
         "rating_score": np.round(np.clip(score, 1, 5), 2),
     })
+    # 이름은 별도 난수열로 만들어 기존 점수 생성 결과를 바꾸지 않는다
+    nrng = np.random.default_rng(seed + 1)
+    rater_name = dict(zip(raters, _names(nrng, N_RATERS)))
+    df["employee_name"] = _names(nrng, n)
+    df["rater_name"] = df["rater_id"].map(rater_name)
     return df, {k: float(v) for k, v in effects.items()}

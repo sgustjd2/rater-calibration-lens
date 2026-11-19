@@ -40,11 +40,11 @@
 |---|---|
 | analysis.py 변경 후 | `stats-reviewer` 에이전트 (기말 코드와 일치·가드레일 검토) |
 | UI 변경 후 | `ui-reviewer` 에이전트 (WCAG 2.2 AA·1440/1280/1024 반응형) |
-| 화면 디자인 | `stageshow` 스킬 — PoC 수준, 장식 없음 |
+| 화면 디자인·문구 | `unslop` 스킬(디자인 패스) + `korean-copy` 스킬(문구) |
 | UI 최종 점검 | `web-design-guidelines` 스킬 |
 | 완료 확인 | `/verify` (프로젝트 스킬) |
 | 브라우저 확인 | 내장 브라우저 `preview_start` (localhost) |
 
 ## 디자인 기본값
 
-B2B 업무 화면. 흰 배경, 중립 회색 + 단일 강조색(남색 계열, 기말 브리프 `#1B3A57` 계열), 시스템 한글 폰트, 표 중심. 그라데이션·큰 그림자·pill 버튼·모노스페이스 라벨·번호 섹션 라벨 금지. 모션은 200ms 이하 + `prefers-reduced-motion`.
+ERP형 구조(GNB·LNB·조회조건·목록-상세·상태바) + HR SaaS형 표현(사람 우선 셀: 이니셜 아바타·이름·사번, 옅은 상태 pill, 우측 상세 패널). 회색 바탕 #f4f5f7 + 흰 카드, 강조 파랑 #2b62d9 한 색, Pretendard(폴백 맑은 고딕), Lucide 아이콘. 핵심 시각화는 보정 보드(원점수 순위 × 보정 순위, 면담 경계선). 화면 문구는 `korean-copy` 스킬 규칙. 그라데이션·큰 그림자·pill 버튼·모노스페이스 라벨·번호 섹션 라벨 금지. 모션은 200ms 이하 + `prefers-reduced-motion`.
