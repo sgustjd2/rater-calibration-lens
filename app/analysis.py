@@ -51,7 +51,7 @@ def validate(raw: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
             df[c] = df[c].astype("string").str.strip().fillna("")
     for c in ["tenure_years", "rating_score"]:
         num = pd.to_numeric(df[c], errors="coerce")
-        bad = num.isna() & df[c].notna()
+        bad = (num.isna() & df[c].notna()) | num.isin([np.inf, -np.inf])  # inf는 숫자로 읽히지만 쓸 수 없는 값
         if bad.any():
             errors.append(f"{c}에 숫자가 아닌 값이 있습니다 ({_rows(bad)})")
         df[c] = num
@@ -128,7 +128,9 @@ def _num(x) -> float | None:
 def analyze(raw: pd.DataFrame) -> dict:
     df, warns = validate(raw)
     n = len(df)
-    emp = df[["employee_id", "rater_id", "department", "job_level", "rating_score"] + [c for c in ["employee_name"] if c in df]].copy()
+    # 입력 열을 그대로 돌려줘 화면에서 점수를 고친 뒤 다시 분석할 수 있게 한다 (/api/analyze/rows)
+    extra = [c for c in ["employee_name", "rater_name", "tenure_years", "goal_difficulty"] if c in df]
+    emp = df[["employee_id", "rater_id", "department", "job_level", "rating_score"] + extra].copy()
     rater_names = df.groupby("rater_id")["rater_name"].first().to_dict() if "rater_name" in df else {}
     emp["raw_rank"] = bottom_rank(df["employee_id"], df["rating_score"])
     grp = df.groupby("rater_id")["rating_score"].agg(["size", "mean"])

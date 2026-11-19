@@ -7,6 +7,7 @@ import pandas as pd
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from app import analysis
 from app.demo import generate
@@ -51,6 +52,16 @@ def _run(df: pd.DataFrame, source: str):
 def demo():
     df, _ = generate()
     return _run(df, "demo")
+
+
+class Rows(BaseModel):
+    rows: list[dict] = Field(max_length=20000)
+
+
+@app.post("/api/analyze/rows")
+def analyze_rows(body: Rows):
+    """화면에서 평가 점수를 입력·수정한 뒤 다시 보정한다. 메모리에서만 처리."""
+    return _run(pd.DataFrame(body.rows), "edited")
 
 
 @app.post("/api/analyze")

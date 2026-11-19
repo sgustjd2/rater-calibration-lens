@@ -16,6 +16,7 @@
     <symbol id="i-review" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></symbol>
     <symbol id="i-scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
     <symbol id="i-final" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.38 3.62a1 1 0 0 1 3 3L7.37 18.64a2 2 0 0 1-.86.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.86z"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
     <symbol id="i-print" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></symbol>
@@ -43,6 +44,7 @@
   <nav class="lnb" id="lnb" aria-label="메뉴">
     <div class="lnb-group">평가 보정</div>
     <a href="#load" data-view="load"><svg class="i"><use href="#i-upload"/></svg>데이터 불러오기<span class="done" id="done-load" aria-label="완료"><svg class="i"><use href="#i-check"/></svg></span></a>
+    <a href="#scores" data-view="scores"><svg class="i"><use href="#i-edit"/></svg>평가 점수 입력<span class="badge quiet" id="b-edits"></span></a>
     <a href="#summary" data-view="summary"><svg class="i"><use href="#i-dashboard"/></svg>보정 결과 요약</a>
     <a href="#review" data-view="review"><svg class="i"><use href="#i-review"/></svg>면담 대상 검토<span class="badge" id="b-review"></span><span class="done" id="done-review" aria-label="완료"><svg class="i"><use href="#i-check"/></svg></span></a>
     <a href="#raters" data-view="raters"><svg class="i"><use href="#i-scale"/></svg>평가자 성향</a>
@@ -215,6 +217,27 @@
         <option value="추가 근거 부족, 원점수 유지">
         <option value="최근 성과 기록 확인">
       </datalist>
+    </section>
+
+    <!-- 평가 점수 입력 -->
+    <section class="view" data-for="scores" hidden>
+      <div class="card">
+        <div class="card-head"><h2>평가 점수</h2><span class="card-meta" id="s-count"></span>
+          <span class="card-link" id="s-edits" aria-live="polite"></span></div>
+        <div class="score-tools">
+          <label class="search"><svg class="i"><use href="#i-search"/></svg><span class="sr-only">직원·평가자 검색</span><input type="search" id="s-q" placeholder="이름, 사번 또는 평가자"></label>
+          <span class="muted">점수를 고치고 Enter를 누르면 평가자 성향을 다시 추정해 보정 결과에 반영합니다</span>
+          <span class="spacer"></span>
+          <button type="button" class="btn" id="s-reset">수정 모두 되돌리기</button>
+        </div>
+        <div class="table-wrap scores-wrap">
+          <table class="tbl rows">
+            <caption class="sr-only">직원별 평가 점수 입력</caption>
+            <thead><tr><th scope="col">직원</th><th scope="col">평가자</th><th scope="col" class="num">평가 점수</th><th scope="col" class="num">보정점수</th><th scope="col" class="num">원순위 → 보정순위</th><th scope="col">면담</th></tr></thead>
+            <tbody id="score-body"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- 평가자 -->

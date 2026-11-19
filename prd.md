@@ -68,6 +68,10 @@ PoC는 아래 **가상 조직**을 기준 시나리오로 삼는다. 데모 데�
 - 필수 열: `employee_id, rater_id, department, job_level, tenure_years, rating_score`
 - 선택 열: `goal_difficulty` (없으면 해당 모형 생략)
 
+### F1-1. 평가 점수 입력·수정 (2026-11-20 추가)
+- "평가 점수 입력" 화면에서 직원별 점수를 고치면 같은 입력 열로 `POST /api/analyze/rows`를 호출해 보정 모형 3개를 다시 적합한다. 메모리에서만 처리.
+- 검토 결정·면담 인원·조건은 유지. 수정 전 점수는 표시·되돌리기 가능, 검토 기록 CSV `점수수정전` 열에 남긴다.
+
 ### F2. 검증
 - 차단 오류: 필수 열 누락, 필수 열 결측, `employee_id` 중복, `rating_score` 숫자 아님, 평가자 2명 미만
 - 경고: 평가자당 인원 < 5, `rating_score`가 1~5 밖
