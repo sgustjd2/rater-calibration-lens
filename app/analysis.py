@@ -1,0 +1,164 @@
+"""평가자 효과 보정 분석. 근거: _reference/기말제출물/analysis/run_analysis.py (모형·REML·optimizer·경계 처리 동일)."""
+from __future__ import annotations
+
+import math
+import warnings
+
+import numpy as np
+import pandas as pd
+import statsmodels.formula.api as smf
+
+REQUIRED = ["employee_id", "rater_id", "department", "job_level", "tenure_years", "rating_score"]
+OPTIONAL = ["goal_difficulty"]
+MODEL_SPECS = {
+    "unadjusted": "rating_score ~ 1",
+    "baseline": "rating_score ~ C(department) + C(job_level) + tenure_years",
+    "goal_difficulty": "rating_score ~ C(department) + C(job_level) + tenure_years + goal_difficulty",
+}
+MODEL_LABELS = {"unadjusted": "통제 없음", "baseline": "기본 통제", "goal_difficulty": "목표 난이도 추가"}
+CUTOFFS = (10, 20, 30)
+FIT_METHODS = ["bfgs", "powell", "cg"]
+MAX_ITER = 200
+MIN_PER_RATER = 5
+
+
+class ValidationError(Exception):
+    def __init__(self, errors: list[str]):
+        super().__init__("; ".join(errors))
+        self.errors = errors
+
+
+def _rows(mask: pd.Series) -> str:
+    idx = [str(i + 2) for i in np.flatnonzero(mask.to_numpy())[:5]]  # 헤더 1행 + 1-based
+    more = " 외" if mask.sum() > 5 else ""
+    return f"{', '.join(idx)}행{more}"
+
+
+def validate(raw: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    """정제된 데이터와 경고 목록 반환. 차단 오류는 ValidationError."""
+    errors: list[str] = []
+    warns: list[str] = []
+    missing = [c for c in REQUIRED if c not in raw.columns]
+    if missing:
+        raise ValidationError([f"필수 열이 없습니다: {', '.join(missing)}"])
+    cols = REQUIRED + [c for c in OPTIONAL if c in raw.columns]
+    df = raw[cols].copy()  # 정답 성과 열 등 목록 밖 열은 여기서 버린다 (prd.md 4절)
+    for c in ["employee_id", "rater_id", "department", "job_level"]:
+        df[c] = df[c].astype("string").str.strip()
+    for c in ["tenure_years", "rating_score"]:
+        num = pd.to_numeric(df[c], errors="coerce")
+        bad = num.isna() & df[c].notna()
+        if bad.any():
+            errors.append(f"{c}에 숫자가 아닌 값이 있습니다 ({_rows(bad)})")
+        df[c] = num
+    for c in REQUIRED:
+        na = raw[c].isna() if c in ("tenure_years", "rating_score") else df[c].isna()  # 숫자 열은 원래 빈 칸만 결측
+        if na.any():
+            errors.append(f"{c}에 결측값이 있습니다 ({_rows(na)})")
+    if "goal_difficulty" in df:
+        gd = pd.to_numeric(df["goal_difficulty"], errors="coerce")
+        if gd.isna().any():
+            warns.append("goal_difficulty에 비어 있거나 숫자가 아닌 값이 있어 '목표 난이도 추가' 모형을 생략합니다.")
+            df = df.drop(columns="goal_difficulty")
+        else:
+            df["goal_difficulty"] = gd
+    dup = df["employee_id"].duplicated(keep=False) & df["employee_id"].notna()
+    if dup.any():
+        errors.append(f"employee_id 중복이 있습니다 ({_rows(dup)})")
+    if df["rater_id"].nunique() < 2:
+        errors.append("평가자가 2명 이상이어야 평가자 효과를 추정할 수 있습니다.")
+    if errors:
+        raise ValidationError(errors)
+    per = df.groupby("rater_id").size()
+    if per.min() < MIN_PER_RATER:
+        warns.append(f"평가자당 인원이 {MIN_PER_RATER}명 미만인 평가자가 {int((per < MIN_PER_RATER).sum())}명 있습니다. 해당 평가자 효과는 불안정합니다.")
+    out = ~df["rating_score"].between(1, 5)
+    if out.any():
+        warns.append(f"rating_score가 1~5 범위를 벗어난 값이 {int(out.sum())}건 있습니다.")
+    return df.reset_index(drop=True), warns
+
+
+def fit_random_intercept(df: pd.DataFrame, formula: str) -> dict:
+    """랜덤절편 MixedLM. status: ok | boundary_zero | failed."""
+    last_error = ""
+    model = smf.mixedlm(formula, data=df, groups=df["rater_id"], re_formula="1", missing="raise")
+    for method in FIT_METHODS:
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                result = model.fit(reml=True, method=method, maxiter=MAX_ITER, disp=False)
+            if not bool(getattr(result, "converged", False)):
+                last_error = f"{method}: 수렴하지 않음"
+                continue
+            cov = np.asarray(result.cov_re, dtype=float)
+            rv = float(cov[0, 0]) if cov.size else float("nan")
+            resid = float(result.scale)
+            if not np.isfinite(rv) or not np.isfinite(resid) or resid <= 0 or rv < -1e-10:
+                last_error = f"{method}: 분산 추정값 이상"
+                continue
+            if rv <= 0:
+                return {"status": "boundary_zero", "rater_variance": 0.0, "residual_variance": resid,
+                        "effects": {str(k): 0.0 for k in df["rater_id"].unique()}, "optimizer": method}
+            effects = {str(g): float(np.asarray(v, dtype=float).ravel()[0]) for g, v in result.random_effects.items()}
+            if len(effects) != df["rater_id"].nunique() or not all(np.isfinite(list(effects.values()))):
+                last_error = f"{method}: 평가자 효과 산출 불완전"
+                continue
+            return {"status": "ok", "rater_variance": rv, "residual_variance": resid, "effects": effects, "optimizer": method}
+        except Exception as exc:  # noqa: BLE001 — optimizer별 실패는 다음 방법으로 재시도
+            last_error = f"{method}: {type(exc).__name__}: {str(exc)[:200]}"
+    return {"status": "failed", "error": last_error}
+
+
+def bottom_rank(ids: pd.Series, score: pd.Series) -> np.ndarray:
+    """점수 오름차순, 동점은 id 오름차순. 1 = 최하위."""
+    order = pd.DataFrame({"id": ids.to_numpy(), "s": score.to_numpy()}).sort_values(["s", "id"], kind="mergesort").index
+    rank = np.empty(len(ids), dtype=int)
+    rank[order] = np.arange(1, len(ids) + 1)
+    return rank
+
+
+def _num(x) -> float | None:
+    return None if x is None or not np.isfinite(x) else float(x)
+
+
+def analyze(raw: pd.DataFrame) -> dict:
+    df, warns = validate(raw)
+    n = len(df)
+    emp = df[["employee_id", "rater_id", "department", "job_level", "rating_score"]].copy()
+    emp["raw_rank"] = bottom_rank(df["employee_id"], df["rating_score"])
+    grp = df.groupby("rater_id")["rating_score"].agg(["size", "mean"])
+    models = []
+    for name, formula in MODEL_SPECS.items():
+        if name == "goal_difficulty" and "goal_difficulty" not in df:
+            continue
+        fit = fit_random_intercept(df, formula)
+        m = {"model": name, "label": MODEL_LABELS[name], "formula": formula, "status": fit["status"]}
+        if fit["status"] == "failed":
+            m["error"] = fit["error"]
+            models.append(m)
+            continue
+        rv, resid, eff = fit["rater_variance"], fit["residual_variance"], fit["effects"]
+        adj = df["rating_score"] - df["rater_id"].map(eff).astype(float)
+        emp[f"adj_{name}"] = adj.round(4)
+        emp[f"rank_{name}"] = bottom_rank(df["employee_id"], adj)
+        cut = {}
+        for c in CUTOFFS:
+            k = int(round(n * c / 100))
+            overlap = int(((emp["raw_rank"] <= k) & (emp[f"rank_{name}"] <= k)).sum())
+            rho = df["rating_score"].corr(adj, method="spearman") if adj.std() > 0 else float("nan")
+            cut[str(c)] = {"k": k, "overlap": overlap, "turnover": 1 - overlap / k if k else 0.0, "spearman": _num(rho)}
+        m.update({
+            "rater_variance": rv, "rater_sd": math.sqrt(rv), "residual_variance": resid,
+            "icc": rv / (rv + resid), "optimizer": fit["optimizer"], "cutoffs": cut,
+            "raters": [{"rater_id": r, "n": int(grp.loc[r, "size"]), "raw_mean": float(grp.loc[r, "mean"]),
+                        "effect": eff[r], "adjusted_mean": float(grp.loc[r, "mean"] - eff[r])} for r in grp.index],
+        })
+        models.append(m)
+    per = grp["size"]
+    return {
+        "profile": {"n": n, "raters": int(len(grp)), "departments": int(df["department"].nunique()),
+                    "levels": int(df["job_level"].nunique()), "min_per_rater": int(per.min()), "max_per_rater": int(per.max())},
+        "warnings": warns,
+        "models": models,
+        "employees": emp.to_dict(orient="records"),
+    }

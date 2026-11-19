@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rater Calibration Lens</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Rater Calibration Lens</div>
+  <div class="source" id="source" aria-live="polite">데이터 없음</div>
+  <div class="actions">
+    <a class="btn ghost" href="/api/template.csv" download>템플릿 받기</a>
+    <a class="btn ghost" href="/api/demo.csv" download>가상 데이터셋</a>
+    <button class="btn ghost" id="btn-demo" type="button">데모 데이터</button>
+    <label class="btn primary" for="file">파일 업로드</label>
+    <input id="file" type="file" accept=".csv,.xlsx" class="sr-only">
+  </div>
+</header>
+
+<p class="notice" role="note">
+  <strong>검토 보조 자료입니다.</strong> 보정 결과를 자동 적용하지 않으며 징계·보상의 근거로 쓰지 않습니다.
+  직원별 평가자가 한 명이면 보정 명단이 더 정확하다고 단정할 수 없습니다. 바뀐 사람마다 사람이 결정하고 사유를 남깁니다.
+</p>
+
+<main>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+
+  <section id="empty" class="empty">
+    <h1>평가자 차이를 반영하면 면담 명단이 얼마나 바뀌는지 확인합니다</h1>
+    <p>성과평가 CSV 또는 xlsx를 올리세요. 필수 열: <code>employee_id, rater_id, department, job_level, tenure_years, rating_score</code>, 선택 열: <code>goal_difficulty</code>. 파일은 저장하지 않습니다.</p>
+    <div class="scenario">
+      <div class="scenario-title">데모 시나리오 · 가상 조직</div>
+      <p>직원 500명 중견 제조·서비스 기업. 반기 성과평가에서 평가자(팀장) 25명이 부서와 무관하게 배정된 직원 20명씩을 1~5점(소수 2자리)으로 평가하는 교차평가 구조입니다. HRBP 2명이 평가 후 4주 동안 성과개선 면담을 진행하며, 한 주기 면담 가능 인원은 약 100명(전체의 20%)입니다.</p>
+      <p>데이터는 기말 분석의 생성식(평균 4.08, 성과 계수 0.4, 오차 SD 0.3, 평가자 효과 SD 0.2)으로 만든 가상 인물입니다. 실제 직원 정보가 아닙니다.</p>
+    </div>
+    <div class="row-gap">
+      <button class="btn primary" type="button" data-demo>데모 데이터로 시작</button>
+      <a class="btn ghost" href="/api/demo.csv" download>가상 데이터셋 받기 (500명)</a>
+      <a class="btn ghost" href="/api/template.csv" download>템플릿 받기</a>
+    </div>
+  </section>
+
+  <section id="result" hidden>
+    <div class="controls">
+      <div class="seg" role="radiogroup" aria-label="모형" id="seg-model"></div>
+      <div class="cap-group"><label for="cap">면담 가능 인원</label><input id="cap" type="number" min="1" step="1" inputmode="numeric"><span class="muted-inline">명</span>
+        <div class="seg" role="radiogroup" aria-label="면담 인원 빠른 선택" id="seg-cut"></div></div>
+    </div>
+    <ul id="warnings" class="warnings"></ul>
+
+    <div class="kpis">
+      <div class="kpi hero">
+        <div class="kpi-label">보정 후 바뀌는 인원</div>
+        <div class="kpi-value"><span id="k-changed">–</span><span class="unit" id="k-of"></span></div>
+        <div class="kpi-sub" id="k-turn"></div>
+      </div>
+      <div class="kpi"><div class="kpi-label">평가자 SD · ICC</div><div class="kpi-num" id="k-sd">–</div><div class="kpi-sub">평가자 효과 크기, 점수 분산 중 평가자 몫</div></div>
+      <div class="kpi"><div class="kpi-label">순위 상관 (Spearman ρ)</div><div class="kpi-num" id="k-rho">–</div><div class="kpi-sub">원점수 순위와 보정 순위</div></div>
+      <div class="kpi"><div class="kpi-label">대상</div><div class="kpi-num" id="k-n">–</div><div class="kpi-sub" id="k-n-sub"></div></div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="결과 보기">
+      <button role="tab" id="tab-review" aria-controls="panel-review" aria-selected="true">명단 검토</button>
+      <button role="tab" id="tab-raters" aria-controls="panel-raters" aria-selected="false" tabindex="-1">평가자 효과</button>
+      <button role="tab" id="tab-evidence" aria-controls="panel-evidence" aria-selected="false" tabindex="-1">검증 근거</button>
+    </div>
+
+    <div role="tabpanel" id="panel-review" aria-labelledby="tab-review">
+      <div class="panel-head">
+        <div id="progress" class="muted" aria-live="polite"></div>
+        <label class="check"><input type="checkbox" id="only-open"> 미결정만 보기</label>
+        <button class="btn primary" type="button" id="btn-export">검토 결과 CSV</button>
+      </div>
+      <div id="boundary" class="callout" hidden></div>
+      <div class="table-wrap">
+        <table class="grid">
+          <caption class="sr-only">원점수 명단과 보정 명단에서 바뀐 직원</caption>
+          <thead><tr>
+            <th scope="col">구분</th><th scope="col">직원</th><th scope="col">부서 · 직급</th><th scope="col">평가자 효과</th>
+            <th scope="col" class="num">원점수</th><th scope="col" class="num">원순위</th><th scope="col" class="num">보정점수</th><th scope="col" class="num">보정순위</th>
+            <th scope="col">결정</th><th scope="col">사유</th>
+          </tr></thead>
+          <tbody id="review-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="panel-raters" aria-labelledby="tab-raters" hidden>
+      <p class="muted">+는 관대(원점수가 높게 나옴), −는 엄격. 보정점수 = 원점수 − 평가자 효과.</p>
+      <div class="table-wrap">
+        <table class="grid">
+          <caption class="sr-only">평가자별 추정 효과</caption>
+          <thead><tr><th scope="col">평가자</th><th scope="col" class="num">인원</th><th scope="col" class="num">원평균</th><th scope="col" class="num">효과</th><th scope="col" class="bar-col">엄격 ← → 관대</th><th scope="col" class="num">보정평균</th></tr></thead>
+          <tbody id="rater-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="panel-evidence" aria-labelledby="tab-evidence" hidden>
+      <p class="muted" id="evidence-intro"></p>
+      <div class="controls">
+        <div class="seg" role="radiogroup" aria-label="가상자료 규모" id="seg-ev-n"></div>
+      </div>
+      <div class="table-wrap">
+        <table class="grid">
+          <caption class="sr-only">가상자료 시뮬레이션: 원점수 대비 보정 명단의 선정오류 변화</caption>
+          <thead><tr><th scope="col" class="num">실제 평가자 SD</th><th scope="col">평가자 배정</th><th scope="col">모형</th><th scope="col" class="num">원점수 오류</th><th scope="col" class="num">보정 오류</th><th scope="col" class="num">Δ</th><th scope="col" class="num">MC 95% 구간</th><th scope="col">판정</th></tr></thead>
+          <tbody id="evidence-body"></tbody>
+        </table>
+      </div>
+      <p class="muted small">선정오류 = 실제(생성) 성과 하위 k%와 선정 명단이 다른 비율. 가상 조건과 반복 오차만 설명하며, 실제 조직의 평가 편향이나 면담 효과를 검증한 결과가 아닙니다.</p>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
