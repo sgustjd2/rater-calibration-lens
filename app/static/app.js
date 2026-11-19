@@ -90,7 +90,7 @@ function raterCell(id, withAvatar = true) {
 }
 
 /* ---------- 데이터 ---------- */
-async function load(promise, label) {
+async function load(promise, label, target = "summary") {
   setStatus(`${label} 분석 중 · 보정 모형 3개 적합`);
   try {
     const r = await promise;
@@ -108,7 +108,7 @@ async function load(promise, label) {
     const notes = [...body.warnings, ...failed];
     fillConditions();
     toast(`${body.profile.n.toLocaleString()}명 분석 완료`);
-    go("summary");
+    go(target);
     if (notes.length) setStatus("데이터 확인 필요", "warn", notes);
   } catch {
     setStatus("서버 연결 실패 · 앱 실행 상태를 확인해 주세요", "error");
@@ -150,7 +150,11 @@ function route() {
   setStatus("");
   let view = location.hash.slice(1) || "load";
   if (!VIEWS[view]) view = "load";
-  if (VIEWS[view].needs && !S.data) { setStatus("데이터를 먼저 불러오세요"); view = "load"; }
+  if (VIEWS[view].needs && !S.data) {
+    // ponytail: 데이터 없이 메뉴를 누르면 데모로 바로 채워 해당 화면을 연다
+    const want = view; view = "load";
+    if (!S.loading) { S.loading = true; load(fetch("/api/demo"), "데모 · 한빛제조 (가상)", want).finally(() => { S.loading = false; }); }
+  }
   S.view = view;
   const v = VIEWS[view];
   for (const a of document.querySelectorAll(".lnb a")) {
@@ -283,7 +287,7 @@ function changeCountByRater(L) {
 // 보정 보드: x = 원점수 순위, y = 보정 순위. 면담 경계 k로 네 칸.
 function renderBoard(L) {
   const narrow = $("board").clientWidth > 0 && $("board").clientWidth < 520;
-  const W = narrow ? 360 : 640, H = narrow ? 340 : 420, ml = narrow ? 44 : 56, mr = 12, mt = 16, mb = 44, k = S.k, n = S.data.profile.n;
+  const W = narrow ? 360 : 640, H = narrow ? 340 : 420, ml = narrow ? 52 : 66, mr = narrow ? 20 : 18, mt = 16, mb = 48, k = S.k, n = S.data.profile.n;
   const D = Math.min(n, Math.round(k * 2));
   const pw = W - ml - mr, ph = H - mt - mb;
   const X = (r) => ml + ((Math.min(r, D) - 1) / (D - 1)) * pw;
@@ -296,7 +300,7 @@ function renderBoard(L) {
   const kind = (e) => (e.raw_rank <= k && e[key] <= k ? "both" : e[key] <= k ? "in" : e.raw_rank <= k ? "out" : "none");
   const q = (x, y, label, count, color, anchor = "start") => s("g", {},
     s("text", { x, y, class: "q", fill: color, "text-anchor": anchor }, label),
-    count === "" ? null : s("text", { x, y: y + (narrow ? 24 : 30), class: "q-n", fill: color, "text-anchor": anchor }, String(count), s("tspan", { class: "q-u" }, "명")));
+    count === "" ? null : s("text", { x, y: y + (narrow ? 24 : 30), class: "q-n", fill: color, "text-anchor": anchor, dy: narrow ? 2 : 4 }, String(count), s("tspan", { class: "q-u" }, "명")));
   const ticks = [...new Set(narrow ? [1, k, D] : [1, Math.round(k / 2), k, Math.round(k * 1.5), D])].filter((t) => t <= D).map((t) => [t, X(t), Y(t)]);
   const open = (e) => { S.sel = e.employee_id; S.f = { kind: "", dept: "", rater: "", state: "", q: "" }; go("review"); };
   const ends = Math.min(D, n);
@@ -305,6 +309,7 @@ function renderBoard(L) {
     s("rect", { x: ml, y: mt, width: xk - ml, height: yk - mt, class: "zone-both" }),
     s("rect", { x: xk, y: mt, width: ml + pw - xk, height: yk - mt, class: "zone-in" }),
     s("rect", { x: ml, y: yk, width: xk - ml, height: mt + ph - yk, class: "zone-out" }),
+    s("rect", { x: xk, y: yk, width: ml + pw - xk, height: mt + ph - yk, class: "zone-none" }),
     ...ticks.map(([, x, y]) => s("g", {},
       s("line", { x1: x, x2: x, y1: mt, y2: mt + ph, class: "grid-l" }),
       s("line", { x1: ml, x2: ml + pw, y1: y, y2: y, class: "grid-l" }))),
@@ -319,17 +324,22 @@ function renderBoard(L) {
     s("line", { x1: xk, x2: xk, y1: mt, y2: mt + ph, class: "edge-l" }),
     s("line", { x1: ml, x2: ml + pw, y1: yk, y2: yk, class: "edge-l" }),
     s("text", { x: xk + 6, y: mt + ph - 8, class: "edge-t" }, `면담 경계 ${k}위`),
+    // 이동선: 대각선(순위 그대로) 자리에서 보정 순위까지
+    ...pts.map((e) => {
+      const kd = kind(e);
+      return kd === "in" || kd === "out" ? s("line", { x1: X(e.raw_rank), y1: Y(e.raw_rank), x2: X(e.raw_rank), y2: Y(e[key]), class: `mv ${kd}` }) : null;
+    }),
     ...pts.map((e) => {
       const kd = kind(e);
       if (kd === "none") return null;
-      const attrs = { cx: X(e.raw_rank), cy: Y(e[key]), r: kd === "both" ? 3.5 : 5.5, class: kd };
+      const attrs = { cx: X(e.raw_rank), cy: Y(e[key]), r: kd === "both" ? 4 : 6, class: kd };
       if (kd !== "both") Object.assign(attrs, { tabindex: "0", role: "button", "aria-label": `${empName(e)} ${e.raw_rank}위에서 ${e[key]}위`, onclick: () => open(e), onkeydown: activate(() => open(e)) });
       return s("circle", attrs, s("title", {}, `${empName(e)} (${e.employee_id}) · 원점수 ${e.raw_rank}위 → 보정 ${e[key]}위`));
     }),
-    q(ml + 12, mt + 22, "그대로 포함", L.both.length, "#4e5968"),
+    q(ml + 12, mt + 22, "그대로 포함", L.both.length, "#44506a"),
     q(ml + pw - 12, mt + 22, "보정 후 새로 포함", L.entered.length, "#1d4fb8", "end"),
-    q(ml + 12, mt + ph - (narrow ? 34 : 40), "보정 후 제외", L.left.length, "#191f28"),
-    q(ml + pw - 12, yk + 20, "명단 밖", "", "#5a6472", "end"),
+    q(ml + 12, mt + ph - (narrow ? 38 : 44), "보정 후 제외", L.left.length, "#a35200"),
+    q(ml + pw - 12, yk + 22, "명단 밖", "", "#5b6578", "end"),
   );
   $("board-desc").textContent = `면담 경계 ${k}위 기준 그대로 포함 ${L.both.length}명, 보정 후 새로 포함 ${L.entered.length}명, 보정 후 제외 ${L.left.length}명`;
 }
