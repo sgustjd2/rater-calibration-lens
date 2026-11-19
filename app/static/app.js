@@ -8,6 +8,8 @@ const S = {
   f: { kind: "", dept: "", rater: "", state: "", q: "" },
   sel: null, checked: new Set(), evidence: null, evN: 500, dirty: false,
 };
+const SHEET = matchMedia("(max-width: 1180px)"); // 상세를 시트로 띄우는 폭
+const MOBILE = matchMedia("(max-width: 768px)");
 const MODEL_LABEL = { unadjusted: "평가자 성향만", baseline: "부서·직급·근속 반영 (권장)", goal_difficulty: "목표 난이도까지 반영" };
 const VIEWS = {
   load: { title: "데이터 불러오기" },
@@ -161,6 +163,9 @@ function route() {
   document.title = `${v.title} · Rater Calibration Lens`;
   $("cond").hidden = !v.cond;
   $("cond-review").hidden = !v.condReview;
+  $("cond").classList.toggle("is-review", !!v.condReview);
+  S.sheet = false;
+  if (MOBILE.matches) setLnb(false);
   $("main").scrollTop = 0;
   render();
   if (!firstRoute) $("page-title").focus({ preventScroll: true });
@@ -198,6 +203,8 @@ function render() {
       return h("button", { type: "button", "aria-pressed": String(S.k === v), "data-fid": `preset:${p}`, title: `${v}명`, onclick: () => { S.k = v; render(); } }, `${Math.round(p * 100)}%`);
     })));
     for (const [id, key] of [["f-kind", "kind"], ["f-dept", "dept"], ["f-rater", "rater"], ["f-state", "state"], ["f-q", "q"]]) $(id).value = S.f[key];
+    const active = Object.values(S.f).filter(Boolean).length;
+    $("more-filters").textContent = active ? `상세 필터 · ${active}` : "상세 필터";
   }
   const fn = { summary: renderSummary, review: renderReview, raters: renderRaters, final: renderFinal, evidence: renderEvidence }[S.view];
   if (fn) fn();
@@ -219,8 +226,8 @@ function renderShell() {
   const sep = () => h("span", { class: "sep" });
   fill($("statusbar"), 
     h("span", {}, h("b", {}, S.source)), sep(),
-    h("span", {}, `대상 ${d.profile.n.toLocaleString()}명 · 평가자 ${d.profile.raters}명`), sep(),
-    h("span", {}, "면담 ", h("b", {}, `${S.k}명`), ` · ${MODEL_LABEL[S.model]}`), sep(),
+    h("span", { class: "sb-wide" }, `대상 ${d.profile.n.toLocaleString()}명 · 평가자 ${d.profile.raters}명`), h("span", { class: "sep sb-wide" }),
+    h("span", {}, "면담 ", h("b", {}, `${S.k}명`), h("span", { class: "sb-wide" }, ` · ${MODEL_LABEL[S.model]}`)), sep(),
     h("span", {}, "검토 ", h("b", {}, `${L.decided.length}/${L.changed.length}`)),
     L.noReason.length ? h("span", { class: "warn" }, `사유 미입력 ${L.noReason.length}`) : null, sep(),
     h("span", {}, "최종 명단 ", h("b", {}, `${L.finalRows.length}명`)),
@@ -275,7 +282,8 @@ function changeCountByRater(L) {
 
 // 보정 보드: x = 원점수 순위, y = 보정 순위. 면담 경계 k로 네 칸.
 function renderBoard(L) {
-  const W = 640, H = 420, ml = 56, mr = 16, mt = 16, mb = 44, k = S.k, n = S.data.profile.n;
+  const narrow = $("board").clientWidth > 0 && $("board").clientWidth < 520;
+  const W = narrow ? 360 : 640, H = narrow ? 340 : 420, ml = narrow ? 44 : 56, mr = 12, mt = 16, mb = 44, k = S.k, n = S.data.profile.n;
   const D = Math.min(n, Math.round(k * 2));
   const pw = W - ml - mr, ph = H - mt - mb;
   const X = (r) => ml + ((Math.min(r, D) - 1) / (D - 1)) * pw;
@@ -296,7 +304,7 @@ function renderBoard(L) {
     s("rect", { x: ml, y: mt, width: pw, height: ph, fill: "none", class: "grid-l" }),
     ...ticks.map(([t, x]) => s("text", { x, y: H - mb + 18, class: "axis-t", "text-anchor": "middle" }, `${t}위`)),
     ...ticks.map(([t, , y]) => s("text", { x: ml - 8, y: y + 4, class: "axis-t", "text-anchor": "end" }, `${t}위`)),
-    s("text", { x: ml + pw / 2, y: H - 6, class: "axis-n", "text-anchor": "middle" }, "원점수 순위 →  (1위 = 최하위)"),
+    s("text", { x: ml + pw / 2, y: H - 6, class: "axis-n", "text-anchor": "middle" }, narrow ? "원점수 순위 →" : "원점수 순위 →  (1위 = 최하위)"),
     s("text", { x: 14, y: mt + ph / 2, class: "axis-n", "text-anchor": "middle", transform: `rotate(-90 14 ${mt + ph / 2})` }, "보정 순위 →"),
     s("line", { x1: xk, x2: xk, y1: mt, y2: mt + ph, class: "edge-l" }),
     s("line", { x1: ml, x2: ml + pw, y1: yk, y2: yk, class: "edge-l" }),
@@ -366,21 +374,25 @@ function renderReview() {
   b.textContent = "평가자 성향이 0으로 추정되어 보정 명단이 원점수 명단과 같습니다";
 
   if (!S.sel || !ids.includes(S.sel)) S.sel = ids[0] ?? null;
-  const select = (id) => { S.sel = id; keepFocus(renderReview); };
+  const select = (id) => {
+    S.sel = id;
+    if (SHEET.matches) { S.sheet = true; renderReview(); setTimeout(() => $("sheet-close")?.focus(), 0); return; }
+    keepFocus(renderReview);
+  };
   keepFocus(() => {
     $("review-body").replaceChildren(...(rows.length ? rows.map(({ t, e }) => {
       const id = e.employee_id, st = dec(id);
       const reason = st.include == null ? h("span", { class: "muted" }, "–") : st.reason.trim() ? h("span", { class: "pill green", title: st.reason }, icon("check"), "입력") : h("span", { class: "pill red" }, "미입력");
       return h("tr", { "aria-selected": String(S.sel === id), onclick: () => select(id) },
-        h("td", { class: "ck" }, h("input", { type: "checkbox", "aria-label": `${empName(e)} 선택`, checked: S.checked.has(id), "data-fid": `ck:${id}`,
+        h("td", { class: "ck c-ck" }, h("input", { type: "checkbox", "aria-label": `${empName(e)} 선택`, checked: S.checked.has(id), "data-fid": `ck:${id}`,
           onclick: (ev) => ev.stopPropagation(),
           onchange: (ev) => { ev.target.checked ? S.checked.add(id) : S.checked.delete(id); keepFocus(renderReview); } })),
-        h("td", {}, person(e, { button: (ev) => { ev.stopPropagation(); select(id); } })),
-        h("td", {}, h("span", { class: `pill ${t === "in" ? "blue" : "orange"}` }, t === "in" ? "새로 포함" : "제외")),
-        h("td", {}, raterCell(e.rater_id, false)),
-        h("td", { class: "num" }, f2(e.rating_score), h("span", { class: "arrow" }, "→"), h("b", {}, f2(e[`adj_${m.model}`]))),
-        h("td", {}, decideButtons(id)),
-        h("td", {}, reason),
+        h("td", { class: "c-person" }, person(e, { button: (ev) => { ev.stopPropagation(); select(id); } })),
+        h("td", { class: "c-kind" }, h("span", { class: `pill ${t === "in" ? "blue" : "orange"}` }, t === "in" ? "새로 포함" : "제외")),
+        h("td", { class: "c-rater" }, raterCell(e.rater_id, false)),
+        h("td", { class: "num c-score" }, f2(e.rating_score), h("span", { class: "arrow" }, "→"), h("b", {}, f2(e[`adj_${m.model}`]))),
+        h("td", { class: "c-dec" }, decideButtons(id)),
+        h("td", { class: "c-reason", "data-label": "사유" }, reason),
         h("td", { class: "col-move" }, moveStrip(e, L.key)));
     }) : [h("tr", { class: "empty-row" }, h("td", { colspan: 8 }, L.changed.length ? "조건에 맞는 대상이 없습니다" : "보정 전후 명단이 같아 검토할 대상이 없습니다"))]));
     renderDetail(L, rows);
@@ -389,7 +401,8 @@ function renderReview() {
 function renderDetail(L, rows) {
   const box = $("detail");
   const row = rows.find(({ e }) => e.employee_id === S.sel);
-  if (!row) { box.replaceChildren(h("div", { class: "d-empty" }, "왼쪽 목록에서 직원을 선택하세요")); return; }
+  box.classList.toggle("open", !!S.sheet && SHEET.matches && !!row);
+  if (!row) { box.replaceChildren(h("div", { class: "d-empty" }, "목록에서 직원을 선택하세요")); return; }
   const { t, e } = row, id = e.employee_id, st = dec(id), m = model(), r = raterOf(e.rater_id);
   const adj = e[`adj_${m.model}`], ar = e[L.key];
   const next = () => {
@@ -408,7 +421,8 @@ function renderDetail(L, rows) {
   box.replaceChildren(
     h("div", { class: "d-head" }, avatar(id, empName(e), "lg"),
       h("div", { style: "flex:1;min-width:0" }, h("div", { class: "d-name" }, empName(e)), h("div", { class: "d-sub" }, `${id} · ${e.department} · ${e.job_level}`)),
-      h("span", { class: `pill ${t === "in" ? "blue" : "orange"}` }, t === "in" ? "새로 포함" : "제외")),
+      h("span", { class: `pill ${t === "in" ? "blue" : "orange"}` }, t === "in" ? "새로 포함" : "제외"),
+      h("button", { type: "button", class: "icon-btn sheet-close", id: "sheet-close", "aria-label": "상세 닫기", onclick: closeSheet }, icon("x"))),
     h("div", { class: "d-body" },
       why,
       h("dl", { class: "d-stats" },
@@ -434,12 +448,12 @@ function renderRaters() {
     const w = (Math.abs(r.effect) / max) * 50;
     const open = () => { S.f = { ...S.f, rater: r.rater_id, dept: "" }; go("review"); };
     return h("tr", { tabindex: "0", onclick: open, onkeydown: activate(open) },
-      h("th", { scope: "row" }, h("div", { class: "person" }, avatar(r.rater_id, r.rater_name || r.rater_id, "sm"), h("span", {}, r.rater_name || r.rater_id, " ", h("span", { class: "person-sub" }, r.rater_id)))),
-      h("td", { class: "num" }, r.n),
-      h("td", {}, h("div", { class: "lean", "aria-hidden": "true" }, h("span", { class: r.effect >= 0 ? "up" : "down", style: r.effect >= 0 ? `left:50%;width:${w}%` : `left:${50 - w}%;width:${w}%` }))),
-      h("td", { class: "num" }, h("span", { class: leanCls(r.effect) }, `${lean(r.effect)} ${signed(r.effect, 3)}`)),
-      h("td", { class: "num" }, f2(r.raw_mean), h("span", { class: "arrow" }, "→"), f2(r.adjusted_mean)),
-      h("td", { class: "num" }, moves[r.rater_id] ? h("span", { class: "pill" }, `${moves[r.rater_id]}명`) : "–"));
+      h("th", { scope: "row", class: "c-person" }, h("div", { class: "person" }, avatar(r.rater_id, r.rater_name || r.rater_id, "sm"), h("span", {}, r.rater_name || r.rater_id, " ", h("span", { class: "person-sub" }, r.rater_id)))),
+      h("td", { class: "num", "data-label": "평가 인원" }, r.n),
+      h("td", { class: "c-bar" }, h("div", { class: "lean", "aria-hidden": "true" }, h("span", { class: r.effect >= 0 ? "up" : "down", style: r.effect >= 0 ? `left:50%;width:${w}%` : `left:${50 - w}%;width:${w}%` }))),
+      h("td", { class: "num", "data-label": "성향" }, h("span", { class: leanCls(r.effect) }, `${lean(r.effect)} ${signed(r.effect, 3)}`)),
+      h("td", { class: "num", "data-label": "원평균 → 보정" }, f2(r.raw_mean), h("span", { class: "arrow" }, "→"), f2(r.adjusted_mean)),
+      h("td", { class: "num", "data-label": "명단 변동" }, moves[r.rater_id] ? h("span", { class: "pill" }, `${moves[r.rater_id]}명`) : "–"));
   }));
 }
 
@@ -457,13 +471,13 @@ function renderFinal() {
   $("final-note").textContent = `${MODEL_LABEL[m.model]} · 보정 순위순`;
   const whyPill = { "공통": "", "보정 반영": "blue", "원점수 유지": "orange" };
   $("final-body").replaceChildren(...(L.finalRows.length ? L.finalRows.map(({ e, why }, i) => h("tr", {},
-    h("td", { class: "num muted" }, i + 1),
-    h("td", {}, person(e)),
-    h("td", {}, raterCell(e.rater_id)),
-    h("td", { class: "num" }, `${f2(e.rating_score)} · ${e.raw_rank}위`),
-    h("td", { class: "num" }, `${f2(e[`adj_${m.model}`])} · ${e[L.key]}위`),
-    h("td", {}, h("span", { class: `pill ${whyPill[why]}` }, why)),
-    h("td", { class: dec(e.employee_id).reason ? "" : "muted" }, dec(e.employee_id).reason || "–"))) : [h("tr", { class: "empty-row" }, h("td", { colspan: 7 }, "명단이 비어 있습니다"))]));
+    h("td", { class: "num muted c-no" }, i + 1),
+    h("td", { class: "c-person" }, person(e)),
+    h("td", { class: "c-rater", "data-label": "평가자" }, raterCell(e.rater_id)),
+    h("td", { class: "num c-raw", "data-label": "원점수" }, `${f2(e.rating_score)} · ${e.raw_rank}위`),
+    h("td", { class: "num c-adj", "data-label": "보정점수" }, `${f2(e[`adj_${m.model}`])} · ${e[L.key]}위`),
+    h("td", { class: "c-why" }, h("span", { class: `pill ${whyPill[why]}` }, why)),
+    h("td", { class: `c-reason${dec(e.employee_id).reason ? "" : " muted"}`, "data-label": "사유" }, dec(e.employee_id).reason || "–"))) : [h("tr", { class: "empty-row" }, h("td", { colspan: 7 }, "명단이 비어 있습니다"))]));
 }
 
 /* ---------- 근거 ---------- */
@@ -545,15 +559,42 @@ document.addEventListener("click", (e) => {
   const a = e.target.closest?.('a[href^="#"]');
   if (a && a.getAttribute("href") === location.hash) route();
 });
+function setLnb(open) {
+  $("app").classList.toggle("lnb-open", open);
+  $("scrim").hidden = !open;
+  $("lnb-toggle").setAttribute("aria-expanded", String(open));
+}
+function closeSheet() {
+  S.sheet = false;
+  renderReview();
+  document.querySelector(`[data-fid="row:${CSS.escape(S.sel || "")}"]`)?.focus();
+}
 // 768px 이하에서는 메뉴가 닫힌 채 시작
-if (matchMedia("(max-width: 768px)").matches) $("lnb-toggle").setAttribute("aria-expanded", "false");
+if (MOBILE.matches) $("lnb-toggle").setAttribute("aria-expanded", "false");
+$("scrim").addEventListener("click", () => setLnb(false));
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if ($("app").classList.contains("lnb-open")) { setLnb(false); $("lnb-toggle").focus(); }
+  else if (S.sheet) closeSheet();
+});
+$("more-filters").addEventListener("click", () => {
+  const on = $("cond").classList.toggle("show");
+  $("more-filters").setAttribute("aria-expanded", String(on));
+});
+let resizeTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (!SHEET.matches) S.sheet = false;
+    if (S.data && (S.view === "summary" || S.view === "review")) render();
+  }, 150);
+});
 // 행·점은 Enter와 Space 모두로 실행
 const activate = (fn) => (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } };
 window.addEventListener("beforeunload", (e) => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
 $("lnb-toggle").addEventListener("click", () => {
-  const app = $("app");
-  const mobile = matchMedia("(max-width: 768px)").matches;
-  const on = mobile ? app.classList.toggle("lnb-open") : !app.classList.toggle("lnb-off");
+  if (MOBILE.matches) { setLnb(!$("app").classList.contains("lnb-open")); return; }
+  const on = !$("app").classList.toggle("lnb-off");
   $("lnb-toggle").setAttribute("aria-expanded", String(on));
 });
 $("btn-demo").addEventListener("click", () => load(fetch("/api/demo"), "데모 · 한빛제조 (가상)"));

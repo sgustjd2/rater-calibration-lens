@@ -73,6 +73,7 @@
         <label for="cap">면담 가능 인원</label>
         <div class="cap"><input id="cap" type="number" min="1" step="1" inputmode="numeric"><span>명</span><span class="presets" id="presets"></span></div>
       </div>
+      <button class="btn more-filters" type="button" id="more-filters" aria-expanded="false" aria-controls="cond-review">상세 필터</button>
       <div class="f-review" id="cond-review">
         <div class="f-item"><label for="f-kind">구분</label><select id="f-kind"><option value="">전체</option><option value="in">새로 포함</option><option value="out">제외</option></select></div>
         <div class="f-item"><label for="f-dept">부서</label><select id="f-dept"></select></div>
@@ -273,6 +274,7 @@
 
   <footer class="statusbar" id="statusbar">데이터 없음</footer>
 </div>
+<div class="scrim" id="scrim" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 </body>
