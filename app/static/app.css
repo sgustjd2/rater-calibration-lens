@@ -338,6 +338,16 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border-radius: 4px; bord
 .hist .grid-l.h { stroke: var(--line); stroke-width: 1; }
 .tbl tr.current { background: var(--soft); }
 
+/* ── 히트맵·이력·확정 ── */
+.heatmap td.heat { color: var(--ink-1); font-weight: 600; min-width: 72px; } /* 배경 최대 50% 파랑 → 진한 글자 대비 유지 */
+.heatmap tr.total th, .heatmap tr.total td { font-weight: 700; border-bottom: 2px solid var(--line-2); }
+.heatmap tr.flag th { color: var(--orange); }
+.history-wrap { max-height: 360px; }
+.board .zone-link { cursor: pointer; }
+.board .zone-link:hover { fill-opacity: .8; }
+.board .zone-link:focus-visible { outline: none; stroke: var(--accent); stroke-width: 3; }
+.btn:disabled, .presets button:disabled, .decide button:disabled { cursor: not-allowed; opacity: .55; }
+
 /* ── 면담 운영 ── */
 .ops-body { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px; padding: 16px 20px; }
 .ops-body .cap input { width: 72px; text-align: right; }
@@ -443,6 +453,7 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border-radius: 4px; bord
   .tbl.rows [data-label]::before { content: attr(data-label); display: block; color: var(--ink-3); font-size: 13px; margin-bottom: 2px; }
   .tbl.rows .num { text-align: left; }
   .list .table-wrap, .card > .table-wrap { overflow: visible; max-height: none; min-height: 0; }
+  .card > .table-wrap:has(> .tbl:not(.rows)) { overflow: auto; } /* 카드로 바뀌지 않는 표(히트맵·이력·근거)는 가로 스크롤 유지 */
 
   #review-body tr { grid-template-columns: 24px minmax(0, 1fr) auto; grid-template-areas: "ck person kind" "ck rater score" "ck dec dec" "ck reason reason"; }
   #review-body .c-ck { grid-area: ck; padding-top: 8px; } #review-body .c-person { grid-area: person; } #review-body .c-kind { grid-area: kind; }

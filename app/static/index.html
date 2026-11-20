@@ -259,6 +259,16 @@
           </table>
         </div>
       </div>
+      <div class="card">
+        <div class="card-head"><h2>평가자별 점수 분포</h2><span class="card-meta">원점수 구간별 비율 · 진할수록 많음 · 원평균 낮은 순</span></div>
+        <div class="table-wrap">
+          <table class="tbl heatmap">
+            <caption class="sr-only">평가자별 원점수 구간 분포</caption>
+            <thead id="heat-head"></thead>
+            <tbody id="heat-body"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- 최종 -->
@@ -279,6 +289,17 @@
             <caption class="sr-only">최종 면담 명단</caption>
             <thead><tr><th scope="col" class="num">No</th><th scope="col">직원</th><th scope="col">평가자</th><th scope="col" class="num">원점수 · 순위</th><th scope="col" class="num">보정점수 · 순위</th><th scope="col">포함 근거</th><th scope="col" class="num">주차</th><th scope="col">담당</th><th scope="col">사유</th></tr></thead>
             <tbody id="final-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>검토 이력</h2><span class="card-meta" id="h-count"></span><span class="spacer"></span>
+          <button type="button" class="btn sm" id="h-export"><svg class="i"><use href="#i-download"/></svg>이력 내보내기</button></div>
+        <div class="table-wrap history-wrap">
+          <table class="tbl">
+            <caption class="sr-only">결정·사유·점수 변경 이력</caption>
+            <thead><tr><th scope="col" class="num">시각</th><th scope="col">구분</th><th scope="col">직원</th><th scope="col">변경</th></tr></thead>
+            <tbody id="history-body"></tbody>
           </table>
         </div>
       </div>

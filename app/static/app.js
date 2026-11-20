@@ -8,6 +8,7 @@ const S = {
   f: { kind: "", dept: "", rater: "", state: "", q: "" },
   sel: null, checked: new Set(), evidence: null, evN: 500, dirty: false,
   edits: new Map(), sq: "", // 점수 수정: 사번 → 처음 점수
+  log: [], snap: {}, signed: null, // 검토 이력 · 사유 입력 전 값 · 명단 확정 시각
   impactDim: "department", ops: { hrbp: 2, weeks: 4 }, // 운영 기본값: prd 2-1 가상 조직 (HRBP 2명 · 4주)
 };
 const SHEET = matchMedia("(max-width: 1180px)"); // 상세를 시트로 띄우는 폭
@@ -114,7 +115,7 @@ async function load(promise, label, target = "summary", keep = false) {
       return;
     }
     S.source = label; S.edits.clear(); S.sq = "";
-    S.decisions.clear(); S.checked.clear(); S.sel = null; S.dirty = false;
+    S.decisions.clear(); S.checked.clear(); S.sel = null; S.dirty = false; S.log = []; S.snap = {}; S.signed = null;
     S.k = Math.max(1, Math.round(body.profile.n * 0.2));
     S.f = { kind: "", dept: "", rater: "", state: "", q: "" };
     if (!body.models.some((m) => m.model === S.model && m.status !== "failed")) S.model = body.models.find((m) => m.status !== "failed")?.model;
@@ -145,16 +146,19 @@ function reanalyze() {
   }, 300);
 }
 function setScore(e, raw) {
+  if (locked()) { keepFocus(render); return; }
   const v = Math.round(Number(raw) * 100) / 100;
   if (raw === "" || !(v >= 1 && v <= 5)) { setStatus("평가 점수는 1.00~5.00 사이 숫자로 입력하세요", "error"); keepFocus(render); return; }
   const id = e.employee_id;
   if (v === e.rating_score) return;
   if (!S.edits.has(id)) S.edits.set(id, e.rating_score);
   if (S.edits.get(id) === v) S.edits.delete(id);
+  logEvent("평가 점수", id, f2(e.rating_score), f2(v));
   e.rating_score = v; S.dirty = true;
   reanalyze();
 }
 function resetScores() {
+  if (locked()) return;
   for (const e of S.data.employees) if (S.edits.has(e.employee_id)) e.rating_score = S.edits.get(e.employee_id);
   S.edits.clear(); reanalyze();
 }
@@ -185,9 +189,18 @@ function lists() {
   ].sort((a, b) => a.e[key] - b.e[key]);
   return { k, key, entered, left, both, changed, decided, noReason, finalRows, open: changed.length - decided.length };
 }
+// 검토 이력 (Culture Amp 활동 기록 · Leapsome 조정 전 값 표시 참고)
+const choice = (v) => (v === true ? "포함" : v === false ? "제외" : "미결정");
+function logEvent(kind, id, from, to) {
+  const e = S.data.employees.find((x) => x.employee_id === id);
+  S.log.push({ at: new Date(), kind, id, name: e ? empName(e) : id, from: String(from ?? ""), to: String(to ?? "") });
+}
+const locked = () => { if (S.signed) { toast("확정된 명단입니다 · 확정 해제 후 바꿀 수 있습니다"); return true; } return false; };
 function setDecision(id, include) {
-  const cur = dec(id);
-  S.decisions.set(id, { ...cur, include: cur.include === include ? null : include });
+  if (locked()) return;
+  const cur = dec(id), next = cur.include === include ? null : include;
+  S.decisions.set(id, { ...cur, include: next });
+  logEvent("면담 결정", id, choice(cur.include), choice(next));
   S.dirty = true;
 }
 
@@ -252,9 +265,10 @@ function render() {
     const n = S.data.profile.n;
     $("cap").value = S.k;
     $("model").value = S.model;
+    $("cap").disabled = $("model").disabled = !!S.signed; // 확정 후 조건이 바뀌면 명단이 달라지므로 잠금
     keepFocus(() => $("presets").replaceChildren(...[0.1, 0.2, 0.3].map((p) => {
       const v = Math.round(n * p);
-      return h("button", { type: "button", "aria-pressed": String(S.k === v), "data-fid": `preset:${p}`, title: `${v}명`, onclick: () => { S.k = v; render(); } }, `${Math.round(p * 100)}%`);
+      return h("button", { type: "button", "aria-pressed": String(S.k === v), "data-fid": `preset:${p}`, title: `${v}명`, disabled: !!S.signed, onclick: () => { S.k = v; render(); } }, `${Math.round(p * 100)}%`);
     })));
     for (const [id, key] of [["f-kind", "kind"], ["f-dept", "dept"], ["f-rater", "rater"], ["f-state", "state"], ["f-q", "q"]]) $(id).value = S.f[key];
     const active = Object.values(S.f).filter(Boolean).length;
@@ -435,6 +449,49 @@ function renderQuality() {
   }));
 }
 
+
+/* ---------- 검토 이력 ---------- */
+const fmtTime = (d) => `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+function renderHistory() {
+  $("h-count").textContent = S.log.length ? `${S.log.length}건 · 최근순` : "기록 없음";
+  $("h-export").disabled = !S.log.length;
+  const rows = [...S.log].reverse().slice(0, 100);
+  $("history-body").replaceChildren(...(rows.length ? rows.map((r) => h("tr", {},
+    h("td", { class: "num muted" }, fmtTime(r.at)), h("td", {}, r.kind), h("td", {}, r.id ? `${r.name} (${r.id})` : "–"),
+    h("td", {}, r.from ? h("span", { class: "was" }, r.from) : null, r.from ? " → " : "", h("b", {}, r.to || "–")))) :
+    [h("tr", { class: "empty-row" }, h("td", { colspan: 4 }, "결정·사유·점수를 바꾸면 여기에 남습니다"))]));
+}
+function exportHistory() {
+  download(`검토이력_${stamp()}.csv`, ["시각", "구분", "사번", "이름", "변경 전", "변경 후"],
+    S.log.map((r) => [r.at.toISOString(), r.kind, r.id, r.name, r.from, r.to]));
+}
+
+/* ---------- 평가자 점수 분포 히트맵 (Leapsome 히트맵 · 관리자별 분포 비교 참고) ---------- */
+const BANDS = [[-Infinity, 3, "3.0 미만"], [3, 3.5, "3.0~3.5"], [3.5, 4, "3.5~4.0"], [4, 4.5, "4.0~4.5"], [4.5, Infinity, "4.5 이상"]];
+function renderHeat() {
+  const m = model(), k = S.k, by = new Map();
+  for (const e of S.data.employees) {
+    const r = by.get(e.rater_id) || { n: 0, sum: 0, low: 0, b: BANDS.map(() => 0) };
+    r.n++; r.sum += e.rating_score; if (e.raw_rank <= k) r.low++;
+    r.b[BANDS.findIndex(([lo, hi]) => e.rating_score >= lo && e.rating_score < hi)]++;
+    by.set(e.rater_id, r);
+  }
+  const all = { n: 0, sum: 0, low: 0, b: BANDS.map(() => 0) };
+  for (const r of by.values()) { all.n += r.n; all.sum += r.sum; all.low += r.low; r.b.forEach((c, i) => { all.b[i] += c; }); }
+  const clearIds = new Set((S.data.models.find((x) => x.model === "baseline" && x.status !== "failed") || m).raters.filter((r) => r.clear).map((r) => r.rater_id));
+  const cell = (c, n) => { const pct = n ? c / n : 0;
+    return h("td", { class: "num heat", style: `background:rgba(43,98,217,${(Math.min(pct / 0.6, 1) * 0.5).toFixed(3)})` }, c ? `${Math.round(pct * 100)}%` : "–"); };
+  const row = (name, sub, r, cls = "") => h("tr", { class: cls },
+    h("th", { scope: "row" }, name, sub ? h("span", { class: "person-sub" }, ` ${sub}`) : null),
+    h("td", { class: "num" }, r.n), ...r.b.map((c) => cell(c, r.n)),
+    h("td", { class: "num" }, f2(r.sum / r.n)), h("td", { class: "num" }, r.low ? `${r.low}명` : "–"));
+  $("heat-head").replaceChildren(h("tr", {}, h("th", { scope: "col" }, "평가자"), h("th", { scope: "col", class: "num" }, "인원"),
+    ...BANDS.map(([, , label]) => h("th", { scope: "col", class: "num" }, label)), h("th", { scope: "col", class: "num" }, "원평균"), h("th", { scope: "col", class: "num" }, "원점수 면담")));
+  $("heat-body").replaceChildren(row("전체", "", all, "total"),
+    ...[...by].sort((a, b) => a[1].sum / a[1].n - b[1].sum / b[1].n).map(([id, r]) =>
+      row(raterName(id), clearIds.has(id) ? "· 기준 확인 권고" : id, r, clearIds.has(id) ? "flag" : "")));
+}
+
 /* ---------- 면담 운영 ---------- */
 function opsPlan(rows) {
   const hrbp = Math.min(20, Math.max(1, S.ops.hrbp)), weeks = Math.min(26, Math.max(1, S.ops.weeks));
@@ -509,12 +566,14 @@ function renderBoard(L) {
     count === "" ? null : s("text", { x, y: y + (narrow ? 24 : 30), class: "q-n", fill: color, "text-anchor": anchor, dy: narrow ? 2 : 4 }, String(count), s("tspan", { class: "q-u" }, "명")));
   const ticks = [...new Set(narrow ? [1, k, D] : [1, Math.round(k / 2), k, Math.round(k * 1.5), D])].filter((t) => t <= D).map((t) => [t, X(t), Y(t)]);
   const open = (e) => { S.sel = e.employee_id; S.f = { kind: "", dept: "", rater: "", state: "", q: "" }; go("review"); };
+  const zoneLink = (kind, label) => { const f = () => { S.sel = null; S.f = { kind, dept: "", rater: "", state: "", q: "" }; go("review"); };
+    return { tabindex: "0", role: "button", "aria-label": label, onclick: f, onkeydown: activate(f) }; };
   const ends = Math.min(D, n);
   fill(svg,
     // 네 칸 바탕: 그대로 포함 · 새로 포함(강조) · 제외 · 명단 밖
     s("rect", { x: ml, y: mt, width: xk - ml, height: yk - mt, class: "zone-both" }),
-    s("rect", { x: xk, y: mt, width: ml + pw - xk, height: yk - mt, class: "zone-in" }),
-    s("rect", { x: ml, y: yk, width: xk - ml, height: mt + ph - yk, class: "zone-out" }),
+    s("rect", { x: xk, y: mt, width: ml + pw - xk, height: yk - mt, class: "zone-in zone-link", ...zoneLink("in", `보정 후 새로 포함 ${L.entered.length}명 검토하기`) }),
+    s("rect", { x: ml, y: yk, width: xk - ml, height: mt + ph - yk, class: "zone-out zone-link", ...zoneLink("out", `보정 후 제외 ${L.left.length}명 검토하기`) }),
     s("rect", { x: xk, y: yk, width: ml + pw - xk, height: mt + ph - yk, class: "zone-none" }),
     ...ticks.map(([, x, y]) => s("g", {},
       s("line", { x1: x, x2: x, y1: mt, y2: mt + ph, class: "grid-l" }),
@@ -581,7 +640,7 @@ function moveStrip(e, key, big = false) {
 function decideButtons(id, size = "") {
   const st = dec(id);
   const b = (val, label, cls, ic) => h("button", {
-    type: "button", class: cls, "aria-pressed": String(st.include === val), "data-fid": `dec:${size}:${id}:${cls}`,
+    type: "button", class: cls, "aria-pressed": String(st.include === val), "data-fid": `dec:${size}:${id}:${cls}`, disabled: !!S.signed,
     onclick: (ev) => { ev.stopPropagation(); setDecision(id, val); keepFocus(render, reviewFallback); },
   }, icon(ic), label);
   return h("div", { class: `decide${size ? " lg" : ""}`, role: "group", "aria-label": "면담 포함 여부" }, b(true, "포함", "inc", "check"), b(false, "제외", "exc", "x"));
@@ -663,8 +722,9 @@ function renderDetail(L, rows) {
       h("div", {}, h("span", { class: "d-label", id: "dec-label" }, "면담 포함 여부"), decideButtons(id, "d")),
       h("div", {}, h("label", { class: "d-label", for: "reason" }, "사유"),
         h("input", { type: "text", id: "reason", list: "reasons", value: st.reason, placeholder: "목록에서 선택하거나 입력", "data-fid": "reason", autocomplete: "off",
-          oninput: (ev) => { S.decisions.set(id, { ...dec(id), reason: ev.target.value }); S.dirty = true; renderShell(); },
-          onchange: () => keepFocus(renderReview),
+          readonly: !!S.signed,
+          oninput: (ev) => { if (!(id in S.snap)) S.snap[id] = dec(id).reason; S.decisions.set(id, { ...dec(id), reason: ev.target.value }); S.dirty = true; renderShell(); },
+          onchange: (ev) => { if (id in S.snap && S.snap[id] !== ev.target.value) logEvent("사유", id, S.snap[id] || "(없음)", ev.target.value || "(없음)"); delete S.snap[id]; keepFocus(renderReview); },
           onkeydown: (ev) => { if (ev.key === "Enter") { ev.preventDefault(); next(); } } }))),
     h("div", { class: "d-foot" }, h("span", { class: "muted" }, open ? `미결정 ${open}명 남음` : "모두 결정함"), h("span", { class: "spacer" }),
       h("button", { type: "button", class: "btn primary", onclick: next, disabled: !open }, "다음 미결정", icon("arrow"))));
@@ -688,7 +748,7 @@ function renderScores() {
       h("td", { class: "c-rater", "data-label": "평가자" }, raterCell(e.rater_id, false)),
       h("td", { class: "num c-input", "data-label": "평가 점수" },
         ed ? h("span", { class: "was" }, `${f2(S.edits.get(id))} →`) : null,
-        h("input", { type: "number", class: "score-in", min: "1", max: "5", step: "0.01", value: f2(e.rating_score), "aria-label": `${empName(e)} 평가 점수`, "data-fid": `score:${id}`,
+        h("input", { type: "number", class: "score-in", min: "1", max: "5", step: "0.01", value: f2(e.rating_score), disabled: !!S.signed, "aria-label": `${empName(e)} 평가 점수`, "data-fid": `score:${id}`,
           onchange: (ev) => setScore(e, ev.target.value), onkeydown: (ev) => { if (ev.key === "Enter") ev.target.blur(); } })),
       h("td", { class: "num c-adj", "data-label": "보정점수" }, f2(e[`adj_${S.model}`])),
       h("td", { class: "num c-rank", "data-label": "순위" }, `${e.raw_rank}위 → ${e[L.key]}위`),
@@ -697,6 +757,7 @@ function renderScores() {
 }
 
 function renderRaters() {
+  renderHeat();
   const m = model(), L = lists(), moves = changeCountByRater(L);
   const max = Math.max(...m.raters.map((r) => Math.abs(r.effect) + 1.96 * (r.effect_se || 0)), 1e-9);
   // 권고는 선택과 무관하게 기본 통제모형 기준 (통제 없으면 부서 차이가 평가자 성향으로 보임)
@@ -735,7 +796,13 @@ function renderFinal() {
     L.noReason.length ? h("span", { class: "pill red" }, `사유 미입력 ${L.noReason.length}`) : null,
     !L.open && L.finalRows.length !== S.k ? h("span", { class: "pill red" }, `면담 가능 인원보다 ${Math.abs(L.finalRows.length - S.k)}명 ${L.finalRows.length > S.k ? "많음" : "적음"}`) : null,
     h("span", { class: "spacer" }),
-    L.open ? h("button", { type: "button", class: "btn", onclick: () => { S.f = { ...S.f, state: "open" }; go("review"); } }, "미결정 검토하기", icon("arrow")) : null);
+    L.open ? h("button", { type: "button", class: "btn", onclick: () => { S.f = { ...S.f, state: "open" }; go("review"); } }, "미결정 검토하기", icon("arrow")) : null,
+    S.signed ? h("span", { class: "pill blue" }, icon("check"), `확정 ${fmtTime(S.signed)}`) : null,
+    S.signed ? h("button", { type: "button", class: "btn", "data-fid": "unsign", onclick: () => { logEvent("명단 확정 해제", "", "", ""); S.signed = null; keepFocus(render, () => $("sign")); } }, "확정 해제")
+      : !L.open ? h("button", { type: "button", class: "btn primary", id: "sign", "data-fid": "sign", disabled: !!L.noReason.length || L.finalRows.length !== S.k,
+        title: L.noReason.length ? "사유를 모두 입력해야 확정할 수 있습니다" : L.finalRows.length !== S.k ? "최종 명단 인원을 면담 가능 인원과 맞춰야 확정할 수 있습니다" : "",
+        onclick: () => { S.signed = new Date(); logEvent("명단 확정", "", "", `${L.finalRows.length}명`); keepFocus(render, () => $("final-bar").querySelector("[data-fid=unsign]")); toast("최종 명단을 확정했습니다 · 조건과 결정이 잠깁니다"); } }, icon("check"), "명단 확정") : null);
+  renderHistory();
   $("final-note").textContent = `${MODEL_LABEL[m.model]} · 보정 순위순`;
   const plan = opsPlan(L.finalRows);
   $("ops-hrbp").value = S.ops.hrbp; $("ops-weeks").value = S.ops.weeks;
@@ -806,14 +873,13 @@ function exportFinal() {
   const L = lists(), m = model();
   const plan = opsPlan(L.finalRows);
   download(`최종면담명단_${stamp()}.csv`,
-    ["No", "사번", "이름", "부서", "직급", "평가자", "원점수", "원순위", "보정점수", "보정순위", "포함근거", "사유", "면담주차", "담당", "보정방식", "면담가능인원"],
-    L.finalRows.map(({ e, why }, i) => [i + 1, e.employee_id, e.employee_name || "", e.department, e.job_level, raterName(e.rater_id), e.rating_score, e.raw_rank, e[`adj_${m.model}`], e[L.key], why, dec(e.employee_id).reason, plan.at(i).week, plan.at(i).who, MODEL_LABEL[m.model], S.k]));
+    ["No", "사번", "이름", "부서", "직급", "평가자", "원점수", "원순위", "보정점수", "보정순위", "포함근거", "사유", "면담주차", "담당", "보정방식", "면담가능인원", "확정시각"],
+    L.finalRows.map(({ e, why }, i) => [i + 1, e.employee_id, e.employee_name || "", e.department, e.job_level, raterName(e.rater_id), e.rating_score, e.raw_rank, e[`adj_${m.model}`], e[L.key], why, dec(e.employee_id).reason, plan.at(i).week, plan.at(i).who, MODEL_LABEL[m.model], S.k, S.signed ? fmtTime(S.signed) : "미확정"]));
   toast(`최종 명단 ${L.finalRows.length}명을 내보냈습니다`);
 }
 function exportLog() {
   const L = lists(), m = model();
   const label = { in: "보정 후 새로 포함", out: "보정 후 제외" };
-  const choice = (v) => (v === true ? "포함" : v === false ? "제외" : "미결정");
   download(`보정검토기록_${stamp()}.csv`,
     ["사번", "이름", "부서", "직급", "평가자", "평가자성향", "원점수", "원순위", "보정점수", "보정순위", "구분", "모형일치", "면담", "사유", "점수수정전", "보정방식", "면담가능인원"],
     [...L.both.map((e) => ({ t: "both", e })), ...L.changed].map(({ t, e }) => [
@@ -869,6 +935,7 @@ $("lnb-toggle").addEventListener("click", () => {
 });
 $("s-q").addEventListener("input", (e) => { S.sq = e.target.value; renderScores(); });
 $("s-reset").addEventListener("click", resetScores);
+$("h-export").addEventListener("click", exportHistory);
 for (const [id, key, hi] of [["ops-hrbp", "hrbp", 20], ["ops-weeks", "weeks", 26]]) $(id).addEventListener("change", (e) => {
   const v = Math.round(Number(e.target.value));
   if (!(v >= 1 && v <= hi)) { e.target.value = S.ops[key]; setStatus(`1~${hi} 사이로 입력하세요`, "error"); return; }
@@ -903,8 +970,9 @@ $("ck-all").addEventListener("change", (e) => {
   keepFocus(renderReview);
 });
 const bulk = (val) => {
+  if (locked()) return;
   const n = S.checked.size;
-  for (const id of S.checked) S.decisions.set(id, { ...dec(id), include: val });
+  for (const id of S.checked) { logEvent("면담 결정(일괄)", id, choice(dec(id).include), choice(val)); S.decisions.set(id, { ...dec(id), include: val }); }
   S.dirty = true; S.checked.clear(); render();
   $("ck-all").focus();
   toast(`${n}명 ${val ? "포함" : "제외"} 처리 · 사유를 입력하세요`);
