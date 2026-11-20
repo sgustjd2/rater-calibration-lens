@@ -8,6 +8,7 @@ const S = {
   f: { kind: "", dept: "", rater: "", state: "", q: "" },
   sel: null, checked: new Set(), evidence: null, evN: 500, dirty: false,
   edits: new Map(), sq: "", // 점수 수정: 사번 → 처음 점수
+  impactDim: "department", ops: { hrbp: 2, weeks: 4 }, // 운영 기본값: prd 2-1 가상 조직 (HRBP 2명 · 4주)
 };
 const SHEET = matchMedia("(max-width: 1180px)"); // 상세를 시트로 띄우는 폭
 const MOBILE = matchMedia("(max-width: 768px)");
@@ -19,6 +20,8 @@ const VIEWS = {
   raters: { title: "평가자 성향", needs: true, cond: true },
   scores: { title: "평가 점수 입력", needs: true },
   final: { title: "최종 면담 명단", needs: true, cond: true },
+  impact: { title: "조직 영향", needs: true, cond: true },
+  quality: { title: "데이터 진단", needs: true, cond: true },
   evidence: { title: "분석 근거" },
 };
 const f2 = (x) => (x == null ? "–" : Number(x).toFixed(2));
@@ -257,7 +260,7 @@ function render() {
     const active = Object.values(S.f).filter(Boolean).length;
     $("more-filters").textContent = active ? `상세 필터 · ${active}` : "상세 필터";
   }
-  const fn = { summary: renderSummary, review: renderReview, raters: renderRaters, scores: renderScores, final: renderFinal, evidence: renderEvidence }[S.view];
+  const fn = { summary: renderSummary, review: renderReview, raters: renderRaters, scores: renderScores, final: renderFinal, impact: renderImpact, quality: renderQuality, evidence: renderEvidence }[S.view];
   if (fn) fn();
   renderActions();
   renderShell();
@@ -287,8 +290,162 @@ function renderShell() {
   );
 }
 
+
+/* ---------- 근거 데이터 ---------- */
+async function ensureEvidence() {
+  if (S.evidence) return true;
+  try {
+    const r = await fetch("/api/evidence");
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+    if (!Array.isArray(j.rows)) throw new Error("형식 오류");
+    S.evidence = j;
+    return true;
+  } catch (err) {
+    S.evidenceError = err.message;
+    return false;
+  }
+}
+const nearest = (arr, v) => arr.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+const pp = (x) => `${signed(x * 100, 2)}%p`;
+
+// 적용 판단: 중간계획서에서 사전 지정한 규칙
+// 추정 평가자 SD에 가장 가까운 가상 조건(부분 비무작위 배정, 같은 보정 방식·규모·비율)의 Δ 판정을 따른다.
+async function renderVerdict() {
+  // 판정은 계획서대로 기본 통제모형·500명 조건에 고정. 선택한 보정 방식과 무관하다.
+  const box = $("verdict"), m = S.data.models.find((x) => x.model === "baseline"), n = S.data.profile.n;
+  const card = (kind, title, body, extra) => fill(box, h("div", { class: `verdict-in ${kind}` },
+    h("div", { class: "v-title" }, icon(kind === "go" ? "check" : "info"), h("b", {}, title)), h("div", { class: "v-body" }, ...body), extra || null));
+  if (!m || m.status === "failed") { card("hold", "적용 판단 보류", ["기본 통제모형(부서·직급·근속 반영)을 산출하지 못했습니다"]); return; }
+  if (m.status === "boundary_zero") { card("hold", "보정하지 않음 · 원점수 명단 유지", ["기본 통제모형에서 평가자 성향이 0으로 추정되어 보정할 차이가 없습니다"]); return; }
+  if (!(await ensureEvidence())) { card("hold", "적용 판단 보류", [`분석 근거를 불러오지 못했습니다 · ${S.evidenceError}`]); return; }
+  if (S.view !== "summary") return;
+  const sd = nearest([0, 0.15, 0.35], m.rater_sd), N = 500, cut = nearest([10, 20, 30], (S.k / n) * 100);
+  const r = S.evidence.rows.find((x) => x.n === N && x.rater_sd_true === sd && x.assignment === "partial_nonrandom" && x.model === m.model && x.cutoff_pct === cut);
+  if (!r) { card("hold", "적용 판단 보류", ["맞는 가상 조건이 없습니다"]); return; }
+  const go = r.classification === "개선";
+  card(go ? "go" : "hold", go ? "보정 결과를 검토 참고 자료로 쓸 수 있음" : "일괄 보정 보류 · 원점수 명단 기준으로 검토",
+    [`기본 통제모형 평가자 차이 SD `, h("b", {}, f3(m.rater_sd)), ` → 가장 가까운 가상 조건 (SD ${sd.toFixed(2)} · ${N.toLocaleString()}명 · 부분 비무작위 배정 · 하위 ${cut}%)에서 보정 시 선정오류 `,
+      h("b", {}, pp(r.delta_mean)), ` [${signed(r.mc_low_95 * 100, 2)}, ${signed(r.mc_high_95 * 100, 2)}] · ${r.classification}`],
+    h("a", { class: "v-link", href: "#evidence" }, "판정 규칙"));
+}
+
+/* ---------- 조직 영향 ---------- */
+const DIMS = { department: "부서", job_level: "직급", tenure: "근속" };
+const tenureBand = (y) => (y < 3 ? "3년 미만" : y <= 5 ? "3~5년" : y <= 10 ? "6~10년" : "10년 초과");
+function groupRates(dim) {
+  const L = lists(), k = S.k, g = new Map();
+  for (const e of S.data.employees) {
+    const key = dim === "tenure" ? tenureBand(e.tenure_years) : e[dim];
+    const r = g.get(key) || { n: 0, raw: 0, adj: 0 };
+    r.n++; if (e.raw_rank <= k) r.raw++; if (e[L.key] <= k) r.adj++;
+    g.set(key, r);
+  }
+  return [...g].map(([name, r]) => ({ name, ...r, pr: r.raw / r.n, pa: r.adj / r.n, d: (r.adj - r.raw) / r.n }));
+}
+function renderImpact() {
+  const dim = S.impactDim || "department", n = S.data.profile.n, all = S.k / n;
+  keepFocus(() => $("impact-dim").replaceChildren(...Object.entries(DIMS).map(([v, label]) =>
+    h("button", { type: "button", "aria-pressed": String(dim === v), "data-fid": `dim:${v}`, onclick: () => { S.impactDim = v; renderImpact(); } }, label))));
+  const rows = groupRates(dim).sort((a, b) => b.d - a.d || b.n - a.n);
+  const up = rows[0], down = rows[rows.length - 1];
+  const maxD = rows.reduce((a, r) => Math.max(a, Math.abs(r.d)), 0);
+  fill($("impact-lead"),
+    h("dl", {}, h("dt", {}, "전체 선정률"), h("dd", {}, `${(all * 100).toFixed(1)}%`), h("div", { class: "f-sub" }, `${n.toLocaleString()}명 중 ${S.k}명`)),
+    h("dl", {}, h("dt", {}, "보정 후 가장 많이 오른 그룹"), h("dd", { class: "up" }, up.d > 0 ? `${up.name} ${pp(up.d)}` : "없음"), h("div", { class: "f-sub" }, up.d > 0 ? `${up.raw}명 → ${up.adj}명 · ${up.n}명 중` : "")),
+    h("dl", {}, h("dt", {}, "보정 후 가장 많이 내린 그룹"), h("dd", { class: "down" }, down.d < 0 ? `${down.name} ${pp(down.d)}` : "없음"), h("div", { class: "f-sub" }, down.d < 0 ? `${down.raw}명 → ${down.adj}명 · ${down.n}명 중` : "")));
+  $("impact-meta").textContent = `${DIMS[dim]}별 ${rows.length}개 · 그룹 차이 최대 ${(maxD * 100).toFixed(1)}%p${dim === "department" ? " · 부서를 누르면 검토 대상" : ""}`;
+  const max = Math.max(all * 2, ...rows.map((r) => Math.max(r.pr, r.pa))) * 1.05;
+  const pos = (x) => `${(x / max) * 100}%`;
+  $("impact-body").replaceChildren(...rows.map((r) => {
+    const open = dim === "department" ? () => { S.f = { kind: "", dept: r.name, rater: "", state: "", q: "" }; go("review"); } : null;
+    const lo = Math.min(r.pr, r.pa), hi = Math.max(r.pr, r.pa);
+    return h("tr", open ? { tabindex: "0", onclick: open, onkeydown: activate(open) } : { class: "static" },
+      h("th", { scope: "row", class: "c-person" }, r.name, r.n < 20 ? h("span", { class: "pill line small" }, "인원 적음") : null),
+      h("td", { class: "num", "data-label": "인원" }, r.n),
+      h("td", { class: "c-bar" }, h("div", { class: "dumb", role: "img", "aria-label": `원점수 ${(r.pr * 100).toFixed(1)}%, 보정 ${(r.pa * 100).toFixed(1)}%` },
+        h("i", { class: "avg", style: `left:${pos(all)}` }),
+        h("i", { class: `seg ${r.d > 0 ? "up" : r.d < 0 ? "down" : ""}`, style: `left:${pos(lo)};width:calc(${pos(hi)} - ${pos(lo)})` }),
+        h("i", { class: "dot raw", style: `left:${pos(r.pr)}` }), h("i", { class: `dot adj ${r.d > 0 ? "up" : r.d < 0 ? "down" : ""}`, style: `left:${pos(r.pa)}` }))),
+      h("td", { class: "num", "data-label": "원점수" }, `${(r.pr * 100).toFixed(1)}%`, h("span", { class: "person-sub" }, ` ${r.raw}명`)),
+      h("td", { class: "num", "data-label": "보정" }, `${(r.pa * 100).toFixed(1)}%`, h("span", { class: "person-sub" }, ` ${r.adj}명`)),
+      h("td", { class: `num ${r.d > 0 ? "lean-up" : r.d < 0 ? "lean-down" : "muted"}`, "data-label": "차이" }, r.d ? pp(r.d) : "0"));
+  }));
+}
+
+/* ---------- 데이터 진단 ---------- */
+function renderQuality() {
+  const d = S.data, emp = d.employees, n = d.profile.n, k = S.k;
+  const sc = emp.map((e) => e.rating_score), mean = sc.reduce((a, b) => a + b, 0) / n;
+  const sd = Math.sqrt(sc.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1));
+  const ceil = sc.filter((x) => x >= 5).length;
+  const cutScore = emp.find((e) => e.raw_rank === k)?.rating_score ?? Math.max(...sc); // k가 범위를 벗어나면 최고점
+  const ties = emp.filter((e) => e.rating_score === cutScore), tiesIn = ties.filter((e) => e.raw_rank <= k).length;
+  const split = tiesIn > 0 && tiesIn < ties.length; // 같은 점수가 경계 안팎으로 갈림 → 사번 순으로 정해진 사람 있음
+  fill($("quality-lead"),
+    h("dl", {}, h("dt", {}, "평균 점수"), h("dd", {}, f2(mean)), h("div", { class: "f-sub" }, `표준편차 ${f2(sd)} · ${n.toLocaleString()}명`)),
+    h("dl", {}, h("dt", {}, "5점 상한"), h("dd", {}, `${ceil}명`), h("div", { class: "f-sub" }, `${((ceil / n) * 100).toFixed(1)}% · 높을수록 상위권 구분이 어려움`)),
+    h("dl", {}, h("dt", {}, "평가자당 인원"), h("dd", {}, d.profile.min_per_rater === d.profile.max_per_rater ? `${d.profile.min_per_rater}명` : `${d.profile.min_per_rater}~${d.profile.max_per_rater}명`), h("div", { class: "f-sub" }, `평가자 ${d.profile.raters}명 · 5명 미만이면 성향 추정 불안정`)),
+    h("dl", {}, h("dt", {}, "면담 경계 동점"), h("dd", {}, split ? `${ties.length}명` : "없음"), h("div", { class: "f-sub" }, split ? `${f2(cutScore)}점 동점 중 ${tiesIn}명만 포함 · 사번 순으로 정함` : `경계 점수 ${f2(cutScore)}점 · 갈리는 동점 없음`)));
+
+  // 분포: 0.25점 구간
+  const W = 640, H = 300, ml = 44, mr = 12, mt = 16, mb = 40, pw = W - ml - mr, ph = H - mt - mb;
+  const bins = Array.from({ length: 16 }, (_, i) => ({ lo: 1 + i * 0.25, c: 0, inK: 0 }));
+  // 1~5 밖 점수는 양 끝 구간에 넣는다
+  for (const e of emp) { const b = bins[Math.max(0, Math.min(15, Math.floor((e.rating_score - 1) / 0.25)))]; b.c++; if (e.raw_rank <= k) b.inK++; }
+  const top = Math.max(...bins.map((b) => b.c)), X = (v) => ml + ((v - 1) / 4) * pw, Y = (c) => mt + ph - (c / top) * ph;
+  const bw = pw / 16;
+  fill($("hist"),
+    ...[0, 0.5, 1].map((t) => s("g", {}, s("line", { x1: ml, x2: ml + pw, y1: Y(top * t), y2: Y(top * t), class: "grid-l h" }),
+      s("text", { x: ml - 8, y: Y(top * t) + 4, class: "axis-t", "text-anchor": "end" }, String(Math.round(top * t))))),
+    ...bins.map((b, i) => s("g", {},
+      s("rect", { x: ml + i * bw + 2, y: Y(b.c), width: bw - 4, height: mt + ph - Y(b.c), class: "bar" }, s("title", {}, `${b.lo.toFixed(2)}~${(b.lo + 0.25).toFixed(2)}점 · ${b.c}명 (면담 ${b.inK}명)`)),
+      b.inK ? s("rect", { x: ml + i * bw + 2, y: Y(b.inK), width: bw - 4, height: mt + ph - Y(b.inK), class: "bar in" }) : null)),
+    ...[1, 2, 3, 4, 5].map((v) => s("text", { x: X(v), y: H - mb + 18, class: "axis-t", "text-anchor": "middle" }, `${v}점`)),
+    cutScore != null ? s("line", { x1: X(cutScore), x2: X(cutScore), y1: mt, y2: mt + ph, class: "edge-l" }) : null,
+    cutScore != null ? s("text", { x: X(cutScore) + 6, y: mt + 14, class: "edge-t" }, `면담 경계 ${f2(cutScore)}점`) : null,
+    s("text", { x: ml + pw / 2, y: H - 6, class: "axis-n", "text-anchor": "middle" }, "평가 점수 (0.25점 구간) · 파란 부분은 원점수 면담 대상"));
+  $("hist").setAttribute("viewBox", `0 0 ${W} ${H}`);
+  $("hist-meta").textContent = `1~5점 · 원점수 하위 ${k}명 표시`;
+  $("hist-desc").textContent = `평가 점수 분포. 평균 ${f2(mean)}, 면담 경계 ${f2(cutScore)}점, 5점 ${ceil}명. 구간별 인원: ` +
+    bins.filter((b) => b.c).map((b) => `${b.lo.toFixed(2)}~${(b.lo + 0.25).toFixed(2)}점 ${b.c}명${b.inK ? `(면담 ${b.inK})` : ""}`).join(", ");
+
+  const ok = d.models.filter((m) => m.status !== "failed");
+  const checks = [
+    ["필수 열·결측·중복", "통과", "good"],
+    ["평가자당 최소 인원", `${d.profile.min_per_rater}명`, d.profile.min_per_rater >= 5 ? "good" : "warn"],
+    ["5점 상한 비율", `${((ceil / n) * 100).toFixed(1)}%`, ceil / n < 0.1 ? "good" : "warn"],
+    ["보정 모형 수렴", `${ok.length}/${d.models.length}`, ok.length === d.models.length ? "good" : "warn"],
+    ["평가자 차이 경계(0) 추정", d.models.some((m) => m.status === "boundary_zero") ? "있음" : "없음", d.models.some((m) => m.status === "boundary_zero") ? "warn" : "good"],
+    ["면담 경계에서 갈리는 동점", split ? `${ties.length}명` : "없음", split ? "warn" : "good"],
+    ...d.warnings.map((w) => [w, "", "warn"]),
+  ];
+  $("check-body").replaceChildren(...checks.map(([label, v, st]) => h("tr", {}, h("th", { scope: "row" }, label), h("td", { class: "num" }, v),
+    h("td", {}, h("span", { class: `pill ${st === "good" ? "green" : "orange"}` }, st === "good" ? "정상" : "확인")))));
+
+  $("fit-body").replaceChildren(...d.models.map((m) => {
+    if (m.status === "failed") return h("tr", {}, h("th", { scope: "row" }, MODEL_LABEL[m.model]), h("td", { colspan: 6 }, h("span", { class: "pill red" }, "산출 불가")));
+    const key = `rank_${m.model}`, overlap = emp.filter((e) => e.raw_rank <= k && e[key] <= k).length;
+    return h("tr", { class: m.model === S.model ? "current" : "" },
+      h("th", { scope: "row" }, MODEL_LABEL[m.model], m.model === S.model ? h("span", { class: "pill blue small" }, "선택") : null),
+      h("td", {}, h("span", { class: `pill ${m.status === "ok" ? "green" : "orange"}` }, m.status === "ok" ? `수렴 · ${m.optimizer}` : "평가자 차이 0")),
+      h("td", { class: "num" }, f3(m.rater_sd)), h("td", { class: "num" }, f3(Math.sqrt(m.residual_variance))), h("td", { class: "num" }, f3(m.icc)),
+      h("td", { class: "num" }, `${m.raters.filter((r) => r.clear).length}명`),
+      h("td", { class: "num" }, `${(((k - overlap) / k) * 100).toFixed(1)}%`));
+  }));
+}
+
+/* ---------- 면담 운영 ---------- */
+function opsPlan(rows) {
+  const hrbp = Math.min(20, Math.max(1, S.ops.hrbp)), weeks = Math.min(26, Math.max(1, S.ops.weeks));
+  const per = Math.ceil(rows.length / (hrbp * weeks)); // HRBP 1인 주당 건수
+  const names = "ABCDEFGHIJKLMNOPQRST";
+  return { hrbp, weeks, per, at: (i) => ({ week: Math.floor(i / (hrbp * per)) + 1, who: `HRBP ${names[i % hrbp]}` }) };
+}
+
 /* ---------- 요약 ---------- */
 function renderSummary() {
+  renderVerdict();
   const d = S.data, m = model(), L = lists(), n = d.profile.n;
   $("t-k").replaceChildren(`${S.k}`, h("small", {}, `/ ${n}명`));
   $("t-k-sub").textContent = `하위 ${(S.k / n * 100).toFixed(0)}% · HRBP 면담 가능 규모`;
@@ -541,15 +698,27 @@ function renderScores() {
 
 function renderRaters() {
   const m = model(), L = lists(), moves = changeCountByRater(L);
-  const max = Math.max(...m.raters.map((r) => Math.abs(r.effect)), 1e-9);
+  const max = Math.max(...m.raters.map((r) => Math.abs(r.effect) + 1.96 * (r.effect_se || 0)), 1e-9);
+  // 권고는 선택과 무관하게 기본 통제모형 기준 (통제 없으면 부서 차이가 평가자 성향으로 보임)
+  const bm = S.data.models.find((x) => x.model === "baseline" && x.status !== "failed") || m;
+  const clear = bm.raters.filter((r) => r.clear).sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect));
+  const callout = $("rater-callout");
+  callout.hidden = m.status === "boundary_zero";
+  fill(callout, clear.length
+    ? [h("b", {}, `평가 기준 확인 권고 ${clear.length}명 · `), clear.map((r) => `${r.rater_name || r.rater_id}(${lean(r.effect)})`).join(", "),
+      h("div", { class: "muted" }, "기본 통제모형에서 성향이 추정 오차 범위(±1.96×표준오차) 밖인 평가자 · 기준 맞추기 교육이나 평가 근거 공동 검토 대상으로 검토하세요")]
+    : [h("b", {}, "뚜렷한 성향의 평가자 없음 · "), "기본 통제모형에서 모든 평가자의 성향이 추정 오차 범위 안에 있습니다"]);
+  const pos = (x) => 50 + (x / max) * 50;
   $("rater-body").replaceChildren(...[...m.raters].sort((a, b) => a.effect - b.effect).map((r) => {
-    const w = (Math.abs(r.effect) / max) * 50;
+    const w = (Math.abs(r.effect) / max) * 50, ci = 1.96 * (r.effect_se || 0);
     const open = () => { S.f = { ...S.f, rater: r.rater_id, dept: "" }; go("review"); };
     return h("tr", { tabindex: "0", onclick: open, onkeydown: activate(open) },
       h("th", { scope: "row", class: "c-person" }, h("div", { class: "person" }, avatar(r.rater_id, r.rater_name || r.rater_id, "sm"), h("span", {}, r.rater_name || r.rater_id, " ", h("span", { class: "person-sub" }, r.rater_id)))),
       h("td", { class: "num", "data-label": "평가 인원" }, r.n),
-      h("td", { class: "c-bar" }, h("div", { class: "lean", "aria-hidden": "true" }, h("span", { class: r.effect >= 0 ? "up" : "down", style: r.effect >= 0 ? `left:50%;width:${w}%` : `left:${50 - w}%;width:${w}%` }))),
-      h("td", { class: "num", "data-label": "성향" }, h("span", { class: leanCls(r.effect) }, `${lean(r.effect)} ${signed(r.effect, 3)}`)),
+      h("td", { class: "c-bar" }, h("div", { class: "lean", "aria-hidden": "true" }, h("span", { class: r.effect >= 0 ? "up" : "down", style: r.effect >= 0 ? `left:50%;width:${w}%` : `left:${50 - w}%;width:${w}%` }),
+        ci ? h("i", { class: "ci", style: `left:${pos(r.effect - ci)}%;width:${pos(r.effect + ci) - pos(r.effect - ci)}%` }) : null)),
+      h("td", { class: "num", "data-label": "성향" }, h("span", { class: leanCls(r.effect) }, `${lean(r.effect)} ${signed(r.effect, 3)}`), ci ? h("span", { class: "person-sub" }, ` ±${ci.toFixed(2)}`) : null),
+      h("td", { "data-label": "확실성" }, r.clear ? h("span", { class: `pill ${r.effect > 0 ? "blue" : "orange"}` }, "뚜렷함") : h("span", { class: "muted" }, "오차 범위 안")),
       h("td", { class: "num", "data-label": "원평균 → 보정" }, f2(r.raw_mean), h("span", { class: "arrow" }, "→"), f2(r.adjusted_mean)),
       h("td", { class: "num", "data-label": "명단 변동" }, moves[r.rater_id] ? h("span", { class: "pill" }, `${moves[r.rater_id]}명`) : "–"));
   }));
@@ -568,6 +737,12 @@ function renderFinal() {
     h("span", { class: "spacer" }),
     L.open ? h("button", { type: "button", class: "btn", onclick: () => { S.f = { ...S.f, state: "open" }; go("review"); } }, "미결정 검토하기", icon("arrow")) : null);
   $("final-note").textContent = `${MODEL_LABEL[m.model]} · 보정 순위순`;
+  const plan = opsPlan(L.finalRows);
+  $("ops-hrbp").value = S.ops.hrbp; $("ops-weeks").value = S.ops.weeks;
+  fill($("ops-stats"),
+    h("div", {}, h("dt", {}, "HRBP 1인 주당"), h("dd", { class: plan.per > 13 ? "warn" : "" }, `${plan.per}건`)),
+    h("div", {}, h("dt", {}, "HRBP 1인 전체"), h("dd", {}, `${Math.ceil(L.finalRows.length / plan.hrbp)}건`)),
+    h("div", {}, h("dt", {}, "판단"), h("dd", { class: plan.per > 13 ? "warn" : "ok" }, plan.per > 13 ? "주 13건 초과 · 기간·인원 조정 필요" : "운영 가능 범위")));
   const whyPill = { "공통": "", "보정 반영": "blue", "원점수 유지": "orange" };
   $("final-body").replaceChildren(...(L.finalRows.length ? L.finalRows.map(({ e, why }, i) => h("tr", {},
     h("td", { class: "num muted c-no" }, i + 1),
@@ -576,7 +751,9 @@ function renderFinal() {
     h("td", { class: "num c-raw", "data-label": "원점수" }, `${f2(e.rating_score)} · ${e.raw_rank}위`),
     h("td", { class: "num c-adj", "data-label": "보정점수" }, `${f2(e[`adj_${m.model}`])} · ${e[L.key]}위`),
     h("td", { class: "c-why" }, h("span", { class: `pill ${whyPill[why]}` }, why)),
-    h("td", { class: `c-reason${dec(e.employee_id).reason ? "" : " muted"}`, "data-label": "사유" }, dec(e.employee_id).reason || "–"))) : [h("tr", { class: "empty-row" }, h("td", { colspan: 7 }, "명단이 비어 있습니다"))]));
+    h("td", { class: "num c-week", "data-label": "주차" }, `${plan.at(i).week}주차`),
+    h("td", { class: "c-who", "data-label": "담당" }, plan.at(i).who),
+    h("td", { class: `c-reason${dec(e.employee_id).reason ? "" : " muted"}`, "data-label": "사유" }, dec(e.employee_id).reason || "–"))) : [h("tr", { class: "empty-row" }, h("td", { colspan: 9 }, "명단이 비어 있습니다"))]));
 }
 
 /* ---------- 근거 ---------- */
@@ -584,14 +761,8 @@ async function renderEvidence() {
   const body = $("evidence-body"), lead = $("evidence-lead");
   if (!S.evidence) {
     body.replaceChildren(h("tr", { class: "empty-row" }, h("td", { colspan: 8 }, "불러오는 중")));
-    try {
-      const r = await fetch("/api/evidence");
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const j = await r.json();
-      if (!Array.isArray(j.rows)) throw new Error("형식 오류");
-      S.evidence = j;
-    } catch (err) {
-      body.replaceChildren(h("tr", { class: "empty-row" }, h("td", { colspan: 8 }, `분석 근거를 불러오지 못했습니다 · ${err.message}`)));
+    if (!(await ensureEvidence())) {
+      body.replaceChildren(h("tr", { class: "empty-row" }, h("td", { colspan: 8 }, `분석 근거를 불러오지 못했습니다 · ${S.evidenceError}`)));
       lead.replaceChildren();
       setStatus("분석 근거 불러오기 실패 · 메뉴를 다시 누르면 재시도합니다", "error");
       return;
@@ -600,7 +771,6 @@ async function renderEvidence() {
   $("ev-n").value = String(S.evN);
   const rows = S.evidence.rows.filter((r) => r.n === S.evN && r.cutoff_pct === 20);
   const pick = (sd) => rows.find((r) => r.rater_sd_true === sd && r.assignment === "random" && r.model === "baseline");
-  const pp = (x) => `${signed(x * 100, 2)}%p`;
   lead.replaceChildren(...[[0, "평가자 차이 없을 때"], [0.15, "평가자 차이 SD 0.15"], [0.35, "평가자 차이 SD 0.35"]].map(([sd, label]) => {
     const r = pick(sd);
     return h("dl", {}, h("dt", {}, label), h("dd", {}, r ? pp(r.delta_mean) : "–"),
@@ -634,9 +804,10 @@ function download(name, head, rows) {
 const stamp = () => new Date().toISOString().slice(0, 10);
 function exportFinal() {
   const L = lists(), m = model();
+  const plan = opsPlan(L.finalRows);
   download(`최종면담명단_${stamp()}.csv`,
-    ["No", "사번", "이름", "부서", "직급", "평가자", "원점수", "원순위", "보정점수", "보정순위", "포함근거", "사유", "보정방식", "면담가능인원"],
-    L.finalRows.map(({ e, why }, i) => [i + 1, e.employee_id, e.employee_name || "", e.department, e.job_level, raterName(e.rater_id), e.rating_score, e.raw_rank, e[`adj_${m.model}`], e[L.key], why, dec(e.employee_id).reason, MODEL_LABEL[m.model], S.k]));
+    ["No", "사번", "이름", "부서", "직급", "평가자", "원점수", "원순위", "보정점수", "보정순위", "포함근거", "사유", "면담주차", "담당", "보정방식", "면담가능인원"],
+    L.finalRows.map(({ e, why }, i) => [i + 1, e.employee_id, e.employee_name || "", e.department, e.job_level, raterName(e.rater_id), e.rating_score, e.raw_rank, e[`adj_${m.model}`], e[L.key], why, dec(e.employee_id).reason, plan.at(i).week, plan.at(i).who, MODEL_LABEL[m.model], S.k]));
   toast(`최종 명단 ${L.finalRows.length}명을 내보냈습니다`);
 }
 function exportLog() {
@@ -698,6 +869,11 @@ $("lnb-toggle").addEventListener("click", () => {
 });
 $("s-q").addEventListener("input", (e) => { S.sq = e.target.value; renderScores(); });
 $("s-reset").addEventListener("click", resetScores);
+for (const [id, key, hi] of [["ops-hrbp", "hrbp", 20], ["ops-weeks", "weeks", 26]]) $(id).addEventListener("change", (e) => {
+  const v = Math.round(Number(e.target.value));
+  if (!(v >= 1 && v <= hi)) { e.target.value = S.ops[key]; setStatus(`1~${hi} 사이로 입력하세요`, "error"); return; }
+  setStatus(""); S.ops[key] = v; renderFinal();
+});
 $("btn-demo").addEventListener("click", () => { if (!S.loading) load(fetch("/api/demo"), "데모 · 한빛제조 (가상)"); });
 const upload = (f) => {
   if (!f) return;

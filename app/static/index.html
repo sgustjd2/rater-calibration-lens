@@ -17,6 +17,8 @@
     <symbol id="i-scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
     <symbol id="i-final" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.38 3.62a1 1 0 0 1 3 3L7.37 18.64a2 2 0 0 1-.86.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.86z"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
     <symbol id="i-print" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></symbol>
@@ -49,6 +51,9 @@
     <a href="#review" data-view="review"><svg class="i"><use href="#i-review"/></svg>면담 대상 검토<span class="badge" id="b-review"></span><span class="done" id="done-review" aria-label="완료"><svg class="i"><use href="#i-check"/></svg></span></a>
     <a href="#raters" data-view="raters"><svg class="i"><use href="#i-scale"/></svg>평가자 성향</a>
     <a href="#final" data-view="final"><svg class="i"><use href="#i-final"/></svg>최종 면담 명단<span class="badge quiet" id="b-final"></span></a>
+    <div class="lnb-group">조직 진단</div>
+    <a href="#impact" data-view="impact"><svg class="i"><use href="#i-users"/></svg>조직 영향</a>
+    <a href="#quality" data-view="quality"><svg class="i"><use href="#i-chart"/></svg>데이터 진단</a>
     <div class="lnb-group">기준 정보</div>
     <a href="#evidence" data-view="evidence"><svg class="i"><use href="#i-book"/></svg>분석 근거</a>
     <div class="lnb-foot" id="lnb-foot"></div>
@@ -143,6 +148,7 @@
 
     <!-- 요약 -->
     <section class="view" data-for="summary" hidden>
+      <div class="verdict" id="verdict" role="note"></div>
       <div class="kpis">
         <div class="kpi"><div class="kpi-label">면담 가능 인원</div><div class="kpi-num" id="t-k"></div><div class="kpi-sub" id="t-k-sub"></div></div>
         <div class="kpi"><div class="kpi-label">그대로 포함</div><div class="kpi-num" id="t-both"></div><div class="kpi-sub">원점수·보정 명단 공통</div></div>
@@ -243,11 +249,12 @@
     <!-- 평가자 -->
     <section class="view" data-for="raters" hidden>
       <div class="card">
-        <div class="card-head"><h2>평가자별 성향</h2><span class="card-meta">같은 부서·직급·근속 대비 점수 차 · 행을 누르면 해당 평가자의 검토 대상</span></div>
+        <div class="card-head"><h2>평가자별 성향</h2><span class="card-meta">같은 부서·직급·근속 대비 점수 차 · 막대 위 선은 추정 오차 범위(±1.96×표준오차, 근사) · 행을 누르면 해당 평가자의 검토 대상</span></div>
+        <div class="callout" id="rater-callout"></div>
         <div class="table-wrap">
           <table class="tbl rows">
             <caption class="sr-only">평가자별 추정 성향</caption>
-            <thead><tr><th scope="col">평가자</th><th scope="col" class="num">평가 인원</th><th scope="col" class="chart-col"><span class="axis"><span>엄격</span><span>관대</span></span></th><th scope="col" class="num">성향</th><th scope="col" class="num">원평균 → 보정</th><th scope="col" class="num">명단 변동</th></tr></thead>
+            <thead><tr><th scope="col">평가자</th><th scope="col" class="num">평가 인원</th><th scope="col" class="chart-col"><span class="axis"><span>엄격</span><span>관대</span></span></th><th scope="col" class="num">성향</th><th scope="col">확실성</th><th scope="col" class="num">원평균 → 보정</th><th scope="col" class="num">명단 변동</th></tr></thead>
             <tbody id="rater-body"></tbody>
           </table>
         </div>
@@ -257,13 +264,67 @@
     <!-- 최종 -->
     <section class="view" data-for="final" hidden>
       <div class="final-bar" id="final-bar"></div>
+      <div class="card ops">
+        <div class="card-head"><h2>면담 운영 계획</h2><span class="card-meta">최종 명단을 보정 순위순으로 HRBP와 주차에 나눔</span></div>
+        <div class="ops-body">
+          <div class="f-item"><label for="ops-hrbp">면담 담당 HRBP</label><div class="cap"><input type="number" id="ops-hrbp" min="1" max="20" value="2"> 명</div></div>
+          <div class="f-item"><label for="ops-weeks">면담 기간</label><div class="cap"><input type="number" id="ops-weeks" min="1" max="26" value="4"> 주</div></div>
+          <dl class="ops-stats" id="ops-stats"></dl>
+        </div>
+      </div>
       <div class="card">
         <div class="card-head"><h2>최종 면담 명단</h2><span class="card-meta" id="final-note"></span></div>
         <div class="table-wrap">
           <table class="tbl rows">
             <caption class="sr-only">최종 면담 명단</caption>
-            <thead><tr><th scope="col" class="num">No</th><th scope="col">직원</th><th scope="col">평가자</th><th scope="col" class="num">원점수 · 순위</th><th scope="col" class="num">보정점수 · 순위</th><th scope="col">포함 근거</th><th scope="col">사유</th></tr></thead>
+            <thead><tr><th scope="col" class="num">No</th><th scope="col">직원</th><th scope="col">평가자</th><th scope="col" class="num">원점수 · 순위</th><th scope="col" class="num">보정점수 · 순위</th><th scope="col">포함 근거</th><th scope="col" class="num">주차</th><th scope="col">담당</th><th scope="col">사유</th></tr></thead>
             <tbody id="final-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 조직 영향 -->
+    <section class="view" data-for="impact" hidden>
+      <div class="facts" id="impact-lead"></div>
+      <div class="card">
+        <div class="card-head"><h2>그룹별 면담 선정률</h2><span class="card-meta" id="impact-meta"></span><span class="spacer"></span>
+          <div class="presets" id="impact-dim" role="group" aria-label="그룹 기준"></div></div>
+        <div class="table-wrap">
+          <table class="tbl rows">
+            <caption class="sr-only">그룹별 원점수·보정 선정률</caption>
+            <thead><tr><th scope="col">그룹</th><th scope="col" class="num">인원</th><th scope="col" class="chart-col">선정률 <span class="muted">(빈 원 원점수 · 채운 원 보정 · 세로선 전체)</span></th><th scope="col" class="num">원점수</th><th scope="col" class="num">보정</th><th scope="col" class="num">차이</th></tr></thead>
+            <tbody id="impact-body"></tbody>
+          </table>
+        </div>
+        <div class="card-foot">선정률 차이만으로 차별이나 평가 오류를 단정하지 않습니다 · 인원이 적은 그룹은 몇 명만 바뀌어도 차이가 크게 보입니다</div>
+      </div>
+    </section>
+
+    <!-- 데이터 진단 -->
+    <section class="view" data-for="quality" hidden>
+      <div class="facts four" id="quality-lead"></div>
+      <div class="board-grid">
+        <div class="card">
+          <div class="card-head"><h2>평가 점수 분포</h2><span class="card-meta" id="hist-meta"></span></div>
+          <div class="board-wrap"><svg id="hist" class="board hist" role="img" aria-labelledby="hist-desc"></svg><p class="sr-only" id="hist-desc"></p></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>점검 항목</h2></div>
+          <table class="tbl">
+            <caption class="sr-only">데이터·모형 점검 항목</caption>
+            <thead><tr><th scope="col">항목</th><th scope="col" class="num">값</th><th scope="col">상태</th></tr></thead>
+            <tbody id="check-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>보정 방식별 적합 결과</h2><span class="card-meta">세 방식이 같은 결론이면 결과가 모형 선택에 덜 민감합니다</span></div>
+        <div class="table-wrap">
+          <table class="tbl">
+            <caption class="sr-only">보정 방식별 모형 적합 결과</caption>
+            <thead><tr><th scope="col">보정 방식</th><th scope="col">상태</th><th scope="col" class="num">평가자 차이 SD</th><th scope="col" class="num">잔차 SD</th><th scope="col" class="num">ICC</th><th scope="col" class="num">뚜렷한 평가자</th><th scope="col" class="num">명단 교체율</th></tr></thead>
+            <tbody id="fit-body"></tbody>
           </table>
         </div>
       </div>

@@ -102,12 +102,17 @@ def fit_random_intercept(df: pd.DataFrame, formula: str) -> dict:
                 continue
             if rv <= 0:
                 return {"status": "boundary_zero", "rater_variance": 0.0, "residual_variance": resid,
-                        "effects": {str(k): 0.0 for k in df["rater_id"].unique()}, "optimizer": method}
+                        "effects": {str(k): 0.0 for k in df["rater_id"].unique()}, "effect_se": {}, "optimizer": method}
             effects = {str(g): float(np.asarray(v, dtype=float).ravel()[0]) for g, v in result.random_effects.items()}
             if len(effects) != df["rater_id"].nunique() or not all(np.isfinite(list(effects.values()))):
                 last_error = f"{method}: 평가자 효과 산출 불완전"
                 continue
-            return {"status": "ok", "rater_variance": rv, "residual_variance": resid, "effects": effects, "optimizer": method}
+            # 평가자 효과의 조건부 표준오차 (statsmodels random_effects_cov). 적합·보정 계산에는 쓰지 않고 표시용.
+            try:  # 표시용 값이 실패해도 적합 결과(optimizer 선택)는 바뀌지 않게 따로 감싼다
+                ses = {str(g): float(np.sqrt(max(np.asarray(c, dtype=float).ravel()[0], 0.0))) for g, c in result.random_effects_cov.items()}
+            except Exception:  # noqa: BLE001
+                ses = {}
+            return {"status": "ok", "rater_variance": rv, "residual_variance": resid, "effects": effects, "effect_se": ses, "optimizer": method}
         except Exception as exc:  # noqa: BLE001 — optimizer별 실패는 다음 방법으로 재시도
             last_error = f"{method}: {type(exc).__name__}: {str(exc)[:200]}"
     return {"status": "failed", "error": last_error}
@@ -158,7 +163,10 @@ def analyze(raw: pd.DataFrame) -> dict:
             "rater_variance": rv, "rater_sd": math.sqrt(rv), "residual_variance": resid,
             "icc": rv / (rv + resid), "optimizer": fit["optimizer"], "cutoffs": cut,
             "raters": [{"rater_id": r, "rater_name": str(rater_names.get(r, "")), "n": int(grp.loc[r, "size"]), "raw_mean": float(grp.loc[r, "mean"]),
-                        "effect": eff[r], "adjusted_mean": float(grp.loc[r, "mean"] - eff[r])} for r in grp.index],
+                        "effect": eff[r], "adjusted_mean": float(grp.loc[r, "mean"] - eff[r]),
+                        # 뚜렷함: |효과| ≥ 1.96 × 조건부 SE. 평가자 교육·근거 확인 우선순위용 표시이며 검정이 아니다.
+                        "effect_se": fit["effect_se"].get(r, 0.0),
+                        "clear": bool(fit["effect_se"].get(r, 0.0) > 0 and abs(eff[r]) >= 1.96 * fit["effect_se"][r])} for r in grp.index],
         })
         models.append(m)
     per = grp["size"]

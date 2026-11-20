@@ -300,6 +300,53 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border-radius: 4px; bord
 .d-foot .muted { font-size: 13px; }
 .d-empty { color: var(--ink-3); padding: 64px 20px; text-align: center; }
 
+/* ── 적용 판단 ── */
+.verdict:empty { display: none; }
+.verdict-in { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 14px 20px; margin-bottom: 16px; border-radius: var(--r-lg); border: 1px solid; }
+.verdict-in.go { background: var(--good-weak); border-color: #b7e1cb; }
+.verdict-in.hold { background: var(--orange-weak); border-color: #f2d3a2; }
+.v-title { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+.verdict-in.go .v-title { color: var(--good); } .verdict-in.hold .v-title { color: var(--orange); }
+.v-body { color: var(--ink-2); flex: 1 1 480px; } .v-body b { color: var(--ink-1); }
+.v-link { font-weight: 600; text-decoration: none; }
+
+/* ── 평가자 추정 오차 범위 ── */
+.lean .ci { position: absolute; top: 50%; height: 0; border-top: 2px solid var(--ink-1); z-index: 2; }
+.lean .ci::before, .lean .ci::after { content: ""; position: absolute; top: -6px; width: 0; height: 10px; border-left: 2px solid var(--ink-1); }
+.lean .ci::before { left: 0; } .lean .ci::after { right: 0; }
+#rater-callout { margin: 16px 20px 4px; }
+#rater-callout .muted { margin-top: 2px; font-size: 13px; }
+
+/* ── 조직 영향: 선정률 덤벨 ── */
+.dumb { position: relative; height: 24px; }
+.dumb::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--line); }
+.dumb i { position: absolute; top: 50%; }
+.dumb .avg { top: 0; bottom: 0; border-left: 1.5px dashed var(--ink-3); }
+.dumb .seg { height: 4px; margin-top: -2px; background: var(--slate); border-radius: 2px; }
+.dumb .seg.up { background: var(--accent); opacity: .5; } .dumb .seg.down { background: var(--orange-dot); }
+.dumb .dot { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; }
+.dumb .dot.raw { background: var(--card); box-shadow: inset 0 0 0 2px var(--ink-3); }
+.dumb .dot.adj { background: var(--slate); box-shadow: 0 0 0 2px var(--card); }
+.dumb .dot.adj.up { background: var(--accent); } .dumb .dot.adj.down { background: var(--orange); }
+.facts dd.up { color: var(--accent-ink); } .facts dd.down { color: var(--orange); }
+.facts.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pill.small { height: 20px; font-size: 12px; margin-left: 8px; }
+.tbl.rows tbody tr.static { cursor: default; }
+
+/* ── 데이터 진단 ── */
+.hist .bar { fill: #d6e2fa; stroke: #6f7d99; stroke-width: 1; } .hist .bar.in { fill: var(--accent); stroke: var(--accent-ink); } /* 테두리 #6f7d99: 흰 바탕 대비 3:1 이상 */
+.hist .grid-l.h { stroke: var(--line); stroke-width: 1; }
+.tbl tr.current { background: var(--soft); }
+
+/* ── 면담 운영 ── */
+.ops-body { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px; padding: 16px 20px; }
+.ops-body .cap input { width: 72px; text-align: right; }
+.ops-stats { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 0 auto; }
+.ops-stats dt { color: var(--ink-3); font-size: 13px; }
+.ops-stats dd { margin: 2px 0 0; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ops-stats dd.warn { color: var(--orange); } .ops-stats dd.ok { color: var(--good); }
+.card.ops + .card { margin-top: 16px; }
+
 /* ── 평가 점수 입력 ── */
 .score-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
 .score-tools .muted { font-size: 13px; }
@@ -343,6 +390,7 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border-radius: 4px; bord
 
 /* 태블릿: 목록 한 열 + 상세는 오른쪽 서랍 */
 @media (max-width: 1180px) {
+  .facts.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .md, .board-grid, .load-grid { grid-template-columns: 1fr; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .list .table-wrap { max-height: none; }
   .detail { position: fixed; z-index: 30; top: 56px; right: 0; bottom: 0; width: min(440px, 100%); border-radius: 0; border-width: 0 0 0 1px;
@@ -376,7 +424,9 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border-radius: 4px; bord
   .f-review .f-item:last-of-type, .f-review > .btn { grid-column: 1 / -1; }
 
   .kpi { padding: 12px 14px; } .kpi-num { font-size: 24px; }
-  .facts { grid-template-columns: 1fr; }
+  .facts, .facts.four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .facts > dl { padding: 14px; } .facts dd { font-size: 20px; overflow-wrap: anywhere; } .facts .f-sub { font-size: 12px; }
+  .ops-stats { margin-left: 0; }
+  #impact-body tr { grid-template-columns: repeat(3, minmax(0, 1fr)); } #impact-body .c-person, #impact-body .c-bar { grid-column: 1 / -1; }
   .card-head { padding: 8px 16px; flex-wrap: wrap; min-height: 40px; } .card-meta { white-space: normal; }
   .board-wrap { padding: 8px 8px 0; } .board-legend { padding: 4px 16px 16px; gap: 8px 14px; }
   .rank-list li { padding: 10px 16px; grid-template-columns: minmax(0, 1fr) 72px 48px; }
@@ -402,10 +452,10 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border-radius: 4px; bord
   #review-body .col-move { display: none; }
   #review-body .decide { display: flex; } #review-body .decide button { flex: 1; justify-content: center; height: 40px; }
 
-  #final-body tr { grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-areas: "no person why" ". rater rater" ". raw adj" ". reason reason"; }
+  #final-body tr { grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-areas: "no person why" ". rater rater" ". raw adj" ". week who" ". reason reason"; }
   #final-body .c-no { grid-area: no; padding-top: 6px; } #final-body .c-person { grid-area: person; } #final-body .c-why { grid-area: why; }
   #final-body .c-rater { grid-area: rater; } #final-body .c-raw { grid-area: raw; } #final-body .c-adj { grid-area: adj; }
-  #final-body .c-reason { grid-area: reason; }
+  #final-body .c-reason { grid-area: reason; } #final-body .c-week { grid-area: week; } #final-body .c-who { grid-area: who; }
 
   #rater-body tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #score-body tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }

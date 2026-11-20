@@ -77,3 +77,23 @@ def test_names_pass_through_and_optional():
     r2 = analysis.analyze(df.drop(columns=["employee_name", "rater_name"]))
     assert "employee_name" not in r2["employees"][0]
     assert r2["models"][1]["rater_sd"] == pytest.approx(r["models"][1]["rater_sd"])
+
+
+def _base_raters(df):
+    return {r["rater_id"]: r for r in analysis.analyze(df)["models"][1]["raters"]}
+
+
+def test_rater_effect_se_flags_clear_raters_when_effects_are_large():
+    df, true_effects = generate(n=500, rater_sd=0.35, seed=7)
+    raters = _base_raters(df)
+    assert all(r["effect_se"] > 0 for r in raters.values())
+    clear = [rid for rid, r in raters.items() if r["clear"]]
+    assert len(clear) >= 8  # 효과가 큰 조건에서는 뚜렷한 평가자가 여럿
+    # 뚜렷하다고 표시한 평가자의 방향은 실제 효과 방향과 같다
+    assert all(np.sign(raters[rid]["effect"]) == np.sign(true_effects[rid]) for rid in clear)
+
+
+def test_rater_effect_se_rarely_flags_when_no_effect():
+    df, _ = generate(n=500, rater_sd=0.0, seed=11)
+    raters = _base_raters(df)
+    assert sum(r["clear"] for r in raters.values()) <= 2
