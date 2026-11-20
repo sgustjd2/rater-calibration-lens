@@ -112,7 +112,7 @@ async function load(promise, label, target = "summary", keep = false) {
       setStatus(body.warnings.length ? "데이터 확인 필요" : "", body.warnings.length ? "warn" : "", body.warnings);
       keepFocus(render);
       toast(`점수 수정 ${S.edits.size}건 반영 · 다시 보정했습니다`);
-      return;
+      return true;
     }
     S.source = label; S.edits.clear(); S.sq = "";
     S.decisions.clear(); S.checked.clear(); S.sel = null; S.dirty = false; S.log = []; S.snap = {}; S.signed = null;
@@ -123,8 +123,9 @@ async function load(promise, label, target = "summary", keep = false) {
     const notes = [...body.warnings, ...failed];
     fillConditions();
     toast(`${body.profile.n.toLocaleString()}명 분석 완료`);
+    S.pendingNotes = notes.length ? notes : null; // route()가 상태를 지우므로 화면 전환 뒤에 보여준다
     go(target);
-    if (notes.length) setStatus("데이터 확인 필요", "warn", notes);
+    return true;
   } catch {
     setStatus("서버 연결 실패 · 앱 실행 상태를 확인해 주세요", "error");
     if (keep) keepFocus(render);
@@ -236,6 +237,7 @@ function route() {
   if (MOBILE.matches) setLnb(false);
   $("main").scrollTop = 0;
   render();
+  if (S.pendingNotes) { setStatus("데이터 확인 필요", "warn", S.pendingNotes); S.pendingNotes = null; }
   if (!firstRoute) $("page-title").focus({ preventScroll: true });
   firstRoute = false;
 }
@@ -282,6 +284,7 @@ function render() {
 }
 function renderShell() {
   $("done-load").classList.toggle("on", !!S.data);
+  $("save-work").hidden = !S.data;
   if (!S.data) {
     $("statusbar").textContent = "데이터 없음";
     $("lnb-foot").textContent = "데이터는 이 브라우저에만 있고 새로고침하면 초기화됩니다";
@@ -292,7 +295,7 @@ function renderShell() {
   $("done-review").classList.toggle("on", L.changed.length > 0 && !L.open);
   $("b-final").textContent = L.finalRows.length;
   $("b-edits").textContent = S.edits.size || "";
-  $("lnb-foot").textContent = S.dirty ? "내보내지 않은 결정이 있습니다 · 새로고침하면 사라집니다" : "데이터는 이 브라우저에만 있습니다";
+  $("lnb-foot").textContent = S.dirty ? "저장하지 않은 작업이 있습니다 · 상단 '작업 저장'으로 파일에 남기세요" : "데이터는 이 브라우저에만 있습니다 · 작업 파일로 이어서 할 수 있습니다";
   const sep = () => h("span", { class: "sep" });
   fill($("statusbar"), 
     h("span", {}, h("b", {}, S.source)), sep(),
@@ -339,9 +342,12 @@ async function renderVerdict() {
   const r = S.evidence.rows.find((x) => x.n === N && x.rater_sd_true === sd && x.assignment === "partial_nonrandom" && x.model === m.model && x.cutoff_pct === cut);
   if (!r) { card("hold", "적용 판단 보류", ["맞는 가상 조건이 없습니다"]); return; }
   const go = r.classification === "개선";
+  // 첫 줄은 실무 언어, 근거 수치는 둘째 줄
+  const plain = go
+    ? [`평가자에 따라 같은 조건 직원 점수가 보통 `, h("b", {}, `±${m.rater_sd.toFixed(2)}점`), ` 안팎 달라집니다. 이 정도 차이에서는 보정하면 면담 대상을 잘못 고르는 비율이 `, h("b", {}, `${Math.abs(r.delta_mean * 100).toFixed(1)}%p`), ` 줄었습니다 (가상 실험).`]
+    : [`평가자에 따른 점수 차이가 보통 `, h("b", {}, `±${m.rater_sd.toFixed(2)}점`), ` 안팎으로 작아, 보정해도 면담 대상 선정이 나아진다는 근거가 없습니다. 원점수 명단을 기준으로 바뀐 사람만 참고하세요.`];
   card(go ? "go" : "hold", go ? "보정 결과를 검토 참고 자료로 쓸 수 있음" : "일괄 보정 보류 · 원점수 명단 기준으로 검토",
-    [`기본 통제모형 평가자 차이 SD `, h("b", {}, f3(m.rater_sd)), ` → 가장 가까운 가상 조건 (SD ${sd.toFixed(2)} · ${N.toLocaleString()}명 · 부분 비무작위 배정 · 하위 ${cut}%)에서 보정 시 선정오류 `,
-      h("b", {}, pp(r.delta_mean)), ` [${signed(r.mc_low_95 * 100, 2)}, ${signed(r.mc_high_95 * 100, 2)}] · ${r.classification}`],
+    [h("span", {}, ...plain), h("span", { class: "v-detail" }, `근거: 기본 통제모형 평가자 차이 SD ${f3(m.rater_sd)} → 가상 조건 SD ${sd.toFixed(2)} · ${N.toLocaleString()}명 · 부분 비무작위 배정 · 하위 ${cut}% · 선정오류 ${pp(r.delta_mean)} [${signed(r.mc_low_95 * 100, 2)}, ${signed(r.mc_high_95 * 100, 2)}] · ${r.classification}`)],
     h("a", { class: "v-link", href: "#evidence" }, "판정 규칙"));
 }
 
@@ -937,14 +943,45 @@ $("lnb-toggle").addEventListener("click", () => {
 $("s-q").addEventListener("input", (e) => { S.sq = e.target.value; renderScores(); });
 $("s-reset").addEventListener("click", resetScores);
 $("h-export").addEventListener("click", exportHistory);
+$("save-work").addEventListener("click", saveWork);
 for (const [id, key, hi] of [["ops-hrbp", "hrbp", 20], ["ops-weeks", "weeks", 26]]) $(id).addEventListener("change", (e) => {
   const v = Math.round(Number(e.target.value));
   if (!(v >= 1 && v <= hi)) { e.target.value = S.ops[key]; setStatus(`1~${hi} 사이로 입력하세요`, "error"); return; }
   setStatus(""); S.ops[key] = v; renderFinal();
 });
 $("btn-demo").addEventListener("click", () => { if (!S.loading) load(fetch("/api/demo"), "데모 · 한빛제조 (가상)"); });
+// 작업 파일: 새로고침·다른 날 이어하기용. 서버에 저장하지 않고 사용자가 파일로 보관한다.
+const WORK_FORMAT = "rater-calibration-lens/work-v1";
+function saveWork() {
+  if (!S.data) return;
+  const rows = S.data.employees.map((e) => Object.fromEntries(INPUT_COLS.filter((c) => c in e).map((c) => [c, e[c]])));
+  const work = { format: WORK_FORMAT, savedAt: new Date().toISOString(), source: S.source, k: S.k, model: S.model, ops: S.ops,
+    signed: S.signed && S.signed.toISOString(), edits: [...S.edits], decisions: [...S.decisions],
+    log: S.log.map((r) => ({ ...r, at: r.at.toISOString() })), rows };
+  const a = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(work)], { type: "application/json" })), download: `보정작업_${stamp()}.json` });
+  document.body.append(a); a.click(); a.remove();
+  S.dirty = false; renderShell();
+  toast("작업 파일을 저장했습니다 · 직원 점수가 들어 있으니 사내 보안 폴더에 보관하세요");
+}
+async function restoreWork(file) {
+  let w;
+  try { w = JSON.parse(await file.text()); } catch { setStatus("작업 파일을 읽지 못했습니다 · 이 도구에서 저장한 .json 파일인지 확인하세요", "error"); return; }
+  if (w?.format !== WORK_FORMAT || !Array.isArray(w.rows)) { setStatus("이 도구의 작업 파일이 아닙니다", "error"); return; }
+  const ok = await load(fetch("/api/analyze/rows", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows: w.rows }) }), w.source || "작업 파일");
+  if (!ok) return;
+  S.k = Math.min(S.data.profile.n, Math.max(1, Number(w.k) || S.k));
+  if (S.data.models.some((m) => m.model === w.model && m.status !== "failed")) S.model = w.model;
+  S.ops = { ...S.ops, ...w.ops };
+  S.edits = new Map(w.edits || []); S.decisions = new Map(w.decisions || []);
+  S.log = (w.log || []).map((r) => ({ ...r, at: new Date(r.at) }));
+  S.signed = w.signed ? new Date(w.signed) : null;
+  S.dirty = false;
+  render();
+  toast(`${new Date(w.savedAt).toLocaleString("ko-KR")}에 저장한 작업을 이어갑니다 · 결정 ${S.decisions.size}건`);
+}
 const upload = (f) => {
   if (!f) return;
+  if (/\.json$/i.test(f.name)) { restoreWork(f); return; }
   const fd = new FormData(); fd.append("file", f);
   load(fetch("/api/analyze", { method: "POST", body: fd }), f.name);
 };

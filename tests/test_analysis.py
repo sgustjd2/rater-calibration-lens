@@ -97,3 +97,34 @@ def test_rater_effect_se_rarely_flags_when_no_effect():
     df, _ = generate(n=500, rater_sd=0.0, seed=11)
     raters = _base_raters(df)
     assert sum(r["clear"] for r in raters.values()) <= 2
+
+
+def test_korean_column_headers_are_accepted():
+    """현업 HRIS 내보내기는 한글 열 이름이 흔하다."""
+    df, _ = generate(n=200, rater_sd=0.2, seed=21)
+    ko = df.rename(columns={"employee_id": "사번", "rater_id": "평가자 사번", "department": "부서", "job_level": "직급",
+                            "tenure_years": "근속연수", "rating_score": "평가점수", "goal_difficulty": "목표 난이도",
+                            "employee_name": "성명", "rater_name": "평가자명"})
+    a = analysis.analyze(df)
+    b = analysis.analyze(ko)
+    assert b["models"][1]["rater_sd"] == pytest.approx(a["models"][1]["rater_sd"])
+    assert b["employees"][0]["employee_name"] == a["employees"][0]["employee_name"]
+    assert any("한글 열 이름" in w for w in b["warnings"])
+
+
+def test_grade_like_scores_warn_about_ties():
+    """S/A/B/C/D를 1~5로 옮긴 등급형 점수는 동점이 많아 명단 경계 해석에 주의가 필요하다."""
+    df, _ = generate(n=200, rater_sd=0.2, seed=22)
+    df["rating_score"] = df["rating_score"].round()
+    w = analysis.analyze(df)["warnings"]
+    assert any("점수 종류" in x for x in w)
+    df2, _ = generate(n=200, rater_sd=0.2, seed=22)
+    assert not any("점수 종류" in x for x in analysis.analyze(df2)["warnings"])
+
+
+def test_ambiguous_alias_columns_are_named_in_warning():
+    df, _ = generate(n=200, rater_sd=0.2, seed=23)
+    ko = df.rename(columns={"employee_id": "사번", "rating_score": "평가점수"})
+    ko.insert(1, "점수", 3.0)  # 같은 표준 열 후보가 둘 → 앞 열이 쓰이고 나머지는 경고에 이름이 나와야 함
+    w = analysis.analyze(ko)["warnings"]
+    assert any("평가점수" in x and "쓰지 않았습니다" in x for x in w)

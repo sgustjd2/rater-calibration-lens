@@ -21,6 +21,34 @@ CUTOFFS = (10, 20, 30)
 FIT_METHODS = ["bfgs", "powell", "cg"]
 MAX_ITER = 200
 MIN_PER_RATER = 5
+MIN_DISTINCT_SCORES = 10  # 이보다 적으면 등급형 점수로 보고 동점 경고
+# 현업 HRIS 내보내기의 한글 열 이름 → 표준 열 이름. 공백 제거·소문자로 비교한다.
+ALIASES = {
+    "employee_id": ["사번", "직원번호", "사원번호", "임직원번호", "직원id"],
+    "employee_name": ["성명", "이름", "직원명", "사원명"],
+    "rater_id": ["평가자사번", "평가자id", "평가자번호", "평가자코드"],
+    "rater_name": ["평가자명", "평가자이름", "평가자성명"],
+    "department": ["부서", "부서명", "소속", "소속부서", "조직"],
+    "job_level": ["직급", "직위"],
+    "tenure_years": ["근속연수", "근속년수", "근속", "근속(년)"],
+    "rating_score": ["평가점수", "점수", "종합점수", "평가결과점수"],
+    "goal_difficulty": ["목표난이도"],
+}
+_ALIAS = {k.lower(): std for std, keys in ALIASES.items() for k in keys}
+
+
+def _rename_aliases(raw: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    """표준 열이 없을 때만 한글 별칭을 표준 이름으로 바꾼다."""
+    ren, skipped = {}, []
+    for c in raw.columns:
+        std = _ALIAS.get(str(c).replace(" ", "").lower())
+        if not std:
+            continue
+        if std not in raw.columns and std not in ren.values():
+            ren[c] = std
+        else:
+            skipped.append(f"{c}({std} 후보)")
+    return raw.rename(columns=ren), [f"{k}→{v}" for k, v in ren.items()], skipped
 
 
 class ValidationError(Exception):
@@ -39,6 +67,11 @@ def validate(raw: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     """정제된 데이터와 경고 목록 반환. 차단 오류는 ValidationError."""
     errors: list[str] = []
     warns: list[str] = []
+    raw, renamed, skipped = _rename_aliases(raw)
+    if renamed:
+        warns.append(f"한글 열 이름을 인식했습니다: {', '.join(renamed)}")
+    if skipped:
+        warns.append(f"같은 항목 후보가 여러 열이라 다음 열은 쓰지 않았습니다: {', '.join(skipped)}. 맞는 열인지 확인하세요")
     missing = [c for c in REQUIRED if c not in raw.columns]
     if missing:
         raise ValidationError([f"필수 열이 없습니다: {', '.join(missing)}"])
@@ -79,6 +112,9 @@ def validate(raw: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     out = ~df["rating_score"].between(1, 5)
     if out.any():
         warns.append(f"rating_score가 1~5 범위를 벗어난 값이 {int(out.sum())}건 있습니다.")
+    distinct = int(df["rating_score"].nunique())
+    if distinct < MIN_DISTINCT_SCORES:
+        warns.append(f"점수 종류가 {distinct}개뿐입니다 (등급형 점수로 보임). 동점이 많아 면담 경계에서 사번 순으로 갈리는 인원이 생기므로 경계 근처는 사람이 확인하세요.")
     return df.reset_index(drop=True), warns
 
 

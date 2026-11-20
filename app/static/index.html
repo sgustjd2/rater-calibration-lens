@@ -39,6 +39,7 @@
     <span class="top-sep"></span>
     <div class="context"><span>한빛제조 (가상)</span><span class="dim">2026 하반기 성과평가</span></div>
     <div class="top-right">
+      <button type="button" class="btn top-btn" id="save-work" hidden><svg class="i"><use href="#i-download"/></svg>작업 저장</button>
       <span class="who-chip"><span class="av sm" data-tone="0">HR</span>인사팀 담당자</span>
     </div>
   </header>
@@ -98,9 +99,9 @@
           <div id="drop" class="drop" tabindex="0" role="button" aria-describedby="drop-help">
             <span class="drop-icon"><svg class="i lg"><use href="#i-upload"/></svg></span>
             <div class="drop-title">평가 파일을 끌어놓거나 클릭</div>
-            <div class="drop-help" id="drop-help">CSV · xlsx · 5MB 이하 · 서버에 저장하지 않음</div>
+            <div class="drop-help" id="drop-help">CSV · xlsx · 5MB 이하 · 서버에 저장하지 않음 · 저장한 작업 파일(.json)을 놓으면 이어서 진행</div>
           </div>
-          <input id="file" type="file" accept=".csv,.xlsx" class="sr-only" tabindex="-1">
+          <input id="file" type="file" accept=".csv,.xlsx,.json" class="sr-only" tabindex="-1">
           <div class="or"><span>또는</span></div>
           <div class="demo-cta">
             <div>
@@ -132,6 +133,7 @@
                 <tr><td class="code">rater_name</td><td>평가자 이름</td><td><span class="pill">선택</span></td></tr>
               </tbody>
             </table>
+            <div class="card-foot">HRIS에서 내려받은 한글 열 이름도 인식: 사번 · 성명 · 평가자 사번 · 평가자명 · 부서 · 직급 · 근속연수 · 평가점수 · 목표 난이도</div>
           </div>
           <div class="card">
             <div class="card-head"><h2>데모 조직</h2><span class="pill">가상</span></div>
@@ -340,11 +342,11 @@
         </div>
       </div>
       <div class="card">
-        <div class="card-head"><h2>보정 방식별 적합 결과</h2><span class="card-meta">세 방식이 같은 결론이면 결과가 모형 선택에 덜 민감합니다</span></div>
+        <div class="card-head"><h2>보정 방식별 적합 결과</h2><span class="card-meta">평가자 차이: 평가자 때문에 생기는 점수 차 · 평가자 몫: 점수 차이 중 평가자로 설명되는 비율 · 세 방식 결론이 같으면 모형 선택에 덜 민감</span></div>
         <div class="table-wrap">
           <table class="tbl">
             <caption class="sr-only">보정 방식별 모형 적합 결과</caption>
-            <thead><tr><th scope="col">보정 방식</th><th scope="col">상태</th><th scope="col" class="num">평가자 차이 SD</th><th scope="col" class="num">잔차 SD</th><th scope="col" class="num">ICC</th><th scope="col" class="num">뚜렷한 평가자</th><th scope="col" class="num">명단 교체율</th></tr></thead>
+            <thead><tr><th scope="col">보정 방식</th><th scope="col">상태</th><th scope="col" class="num">평가자 차이 (SD)</th><th scope="col" class="num">개인 차이 (잔차 SD)</th><th scope="col" class="num">평가자 몫 (ICC)</th><th scope="col" class="num">뚜렷한 평가자</th><th scope="col" class="num">명단 교체율</th></tr></thead>
             <tbody id="fit-body"></tbody>
           </table>
         </div>
