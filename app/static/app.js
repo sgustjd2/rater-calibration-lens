@@ -172,6 +172,7 @@ function agreement(e, t) {
   return { same: ok.filter((m) => (e[`rank_${m.model}`] <= S.k) === (t !== "out")).length, total: ok.length };
 }
 const agreeText = ({ same, total }) => (same === total ? `${total}개 모형 일치` : `모형 ${same}/${total} · 근거 확인`);
+const agreeShort = ({ same, total }) => (same === total ? `모형 ${total}/${total} 일치` : `모형 ${same}/${total} 확인`); // 표 칸용
 
 function lists() {
   const m = model(), k = S.k, key = `rank_${m.model}`;
@@ -550,7 +551,7 @@ function changeCountByRater(L) {
 // 보정 보드: x = 원점수 순위, y = 보정 순위. 면담 경계 k로 네 칸.
 function renderBoard(L) {
   const narrow = $("board").clientWidth > 0 && $("board").clientWidth < 520;
-  const W = narrow ? 360 : 640, H = narrow ? 340 : 420, ml = narrow ? 52 : 66, mr = narrow ? 20 : 18, mt = 16, mb = 48, k = S.k, n = S.data.profile.n;
+  const W = narrow ? 360 : 640, H = narrow ? 340 : 380, ml = narrow ? 52 : 66, mr = narrow ? 20 : 18, mt = 16, mb = 48, k = S.k, n = S.data.profile.n;
   const D = Math.min(n, Math.round(k * 2));
   const pw = W - ml - mr, ph = H - mt - mb;
   const X = (r) => ml + ((Math.min(r, D) - 1) / (D - 1)) * pw;
@@ -675,7 +676,7 @@ function renderReview() {
           onchange: (ev) => { ev.target.checked ? S.checked.add(id) : S.checked.delete(id); keepFocus(renderReview); } })),
         h("td", { class: "c-person" }, person(e, { button: (ev) => { ev.stopPropagation(); select(id); } })),
         h("td", { class: "c-kind" }, h("span", { class: `pill ${t === "in" ? "blue" : "orange"}` }, t === "in" ? "새로 포함" : "제외"),
-          (() => { const a = agreement(e, t); return h("div", { class: `agree${a.same === a.total ? "" : " mixed"}` }, agreeText(a)); })()),
+          (() => { const a = agreement(e, t); return h("div", { class: `agree${a.same === a.total ? "" : " mixed"}`, title: agreeText(a) }, agreeShort(a)); })()),
         h("td", { class: "c-rater" }, raterCell(e.rater_id, false)),
         h("td", { class: "num c-score" }, f2(e.rating_score), h("span", { class: "arrow" }, "→"), h("b", {}, f2(e[`adj_${m.model}`]))),
         h("td", { class: "c-dec" }, decideButtons(id)),
