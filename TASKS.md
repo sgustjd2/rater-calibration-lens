@@ -42,6 +42,7 @@
 - [x] 공개 소개 페이지 `/` (한국형 B2B SaaS 템플릿, 실제 앱 화면 캡처, FAQ·SoftwareApplication JSON-LD, OG, robots·sitemap), 앱은 `/app`(noindex) (+테스트 3)
 - [x] 앱 버튼 눌림 피드백, 모바일 터치 44px
 - [x] ui-reviewer 8차 검토 반영 (모바일 고정 버튼이 키보드 포커스를 가리는 문제, robots가 /app noindex를 막는 문제, 중복 주소 리디렉트, webp MIME, dl 구조, 탭 패널 tabindex)
+- [x] 소개 페이지와 앱 헤더 통일(흰 GNB·같은 로고 마크·높이 64/56px), AI 대시보드식 색 띠 KPI 카드 → 구분선 한 줄 띠(요약·근거·진단·조직 영향 공통), 소개 페이지 캡처 갱신
 ## 다음 (PoC 이후)
 - [ ] 사업성_검토.md 7절: 경쟁 제품 데모 확인, KOSIS 기업 수, EU AI Act 조문 확인
 - [ ] 비즈니스 모델 검증: HR 실무자 인터뷰 10명 (prd.md 8절 가설 표)
