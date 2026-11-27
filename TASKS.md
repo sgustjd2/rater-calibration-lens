@@ -44,12 +44,16 @@
 - [x] ui-reviewer 8차 검토 반영 (모바일 고정 버튼이 키보드 포커스를 가리는 문제, robots가 /app noindex를 막는 문제, 중복 주소 리디렉트, webp MIME, dl 구조, 탭 패널 tabindex)
 - [x] 소개 페이지와 앱 헤더 통일(흰 GNB·같은 로고 마크·높이 64/56px), AI 대시보드식 색 띠 KPI 카드 → 구분선 한 줄 띠(요약·근거·진단·조직 영향 공통), 소개 페이지 캡처 갱신
 - [x] 국내 B2B SaaS 톤 정리: 연회색 바탕 #f2f4f6 + 테두리 없는 흰 카드(반경 10/12/16), 회색 채움 보조 버튼, 머리 띠 없는 표, 소개 페이지 같은 톤·캡처 갱신 (ui-reviewer 차단 없음)
+- [x] GitHub Pages 배포 준비: 요청 처리를 app/pybridge.py로 모아 서버·브라우저(Pyodide 314.0.8) 공용, scripts/build_pages.py 정적 빌드(상대 경로), .github/workflows/pages.yml (+테스트 5). 로컬 정적 서버에서 서버와 결과 일치 확인(모형 수치 6자리·전원 순위 해시 동일)
+- [ ] GitHub 저장소 생성·푸시·Pages 활성화
 ## 다음 (PoC 이후)
 - [ ] 사업성_검토.md 7절: 경쟁 제품 데모 확인, KOSIS 기업 수, EU AI Act 조문 확인
 - [ ] 비즈니스 모델 검증: HR 실무자 인터뷰 10명 (prd.md 8절 가설 표)
 - [ ] 발표용 데모 영상/히어로 이미지 (stageshow React 키트, 필요 시)
 
 ## 발견
+- Pyodide 314.0.8은 statsmodels 0.14.6·pandas 3.0.2 (서버 0.15.0·2.3.3)지만 데모 결과는 순위·수치까지 동일. openpyxl은 기본 묶음에 없어 xlsx 첫 업로드 때 micropip 설치.
+- GitHub Pages·Netlify는 정적 호스팅이라 FastAPI를 못 돌림 → 브라우저 실행으로 해결, 직원 데이터가 브라우저 밖으로 안 나감.
 - 앱 셸이 100vh 고정 + 내부 스크롤이라 헤드리스 캡처 시 화면 밖 카드가 잘림 → 캡처 때만 높이 고정 해제 스타일 주입.
 - og:image는 배포 도메인이 없어 상대 경로. 배포 시 절대 URL로 바꿔야 SNS 미리보기가 확실히 뜸.
 - 레퍼런스 사이트(Godly·Refero)는 Chrome에서 탐색이 끝나지 않아 실화면 확인 못 함.

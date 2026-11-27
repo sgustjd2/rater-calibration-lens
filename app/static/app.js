@@ -11,6 +11,9 @@ const S = {
   log: [], snap: {}, signed: null, // 검토 이력 · 사유 입력 전 값 · 명단 확정 시각
   impactDim: "department", ops: { hrbp: 2, weeks: 4 }, // 운영 기본값: prd 2-1 가상 조직 (HRBP 2명 · 4주)
 };
+// GitHub Pages 배포판(data-mode="static")은 서버 대신 브라우저 Python(pyapi.js)으로 같은 분석을 돌린다
+const STATIC = document.documentElement.dataset.mode === "static";
+const api = (path, init) => (STATIC ? window.RCLPy.call(path, init) : fetch(path, init));
 const SHEET = matchMedia("(max-width: 1180px)"); // 상세를 시트로 띄우는 폭
 const MOBILE = matchMedia("(max-width: 768px)");
 const MODEL_LABEL = { unadjusted: "평가자 성향만", baseline: "부서·직급·근속 반영 (권장)", goal_difficulty: "목표 난이도까지 반영" };
@@ -142,7 +145,7 @@ function reanalyze() {
     S.loading = true;
     const rows = S.data.employees.map((e) => Object.fromEntries(INPUT_COLS.filter((c) => c in e).map((c) => [c, e[c]])));
     try {
-      await load(fetch("/api/analyze/rows", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows }) }), S.source, S.view, true);
+      await load(api("/api/analyze/rows", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows }) }), S.source, S.view, true);
     } finally { S.loading = false; }
   }, 300);
 }
@@ -219,7 +222,7 @@ function route() {
   if (VIEWS[view].needs && !S.data) {
     // ponytail: 데이터 없이 메뉴를 누르면 데모로 바로 채워 해당 화면을 연다
     const want = view; view = "load";
-    if (!S.loading) { S.loading = true; load(fetch("/api/demo"), "데모 · 한빛제조 (가상)", want).finally(() => { S.loading = false; }); }
+    if (!S.loading) { S.loading = true; load(api("/api/demo"), "데모 · 한빛제조 (가상)", want).finally(() => { S.loading = false; }); }
   }
   S.view = view;
   const v = VIEWS[view];
@@ -313,7 +316,7 @@ function renderShell() {
 async function ensureEvidence() {
   if (S.evidence) return true;
   try {
-    const r = await fetch("/api/evidence");
+    const r = await api("/api/evidence");
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const j = await r.json();
     if (!Array.isArray(j.rows)) throw new Error("형식 오류");
@@ -949,7 +952,7 @@ for (const [id, key, hi] of [["ops-hrbp", "hrbp", 20], ["ops-weeks", "weeks", 26
   if (!(v >= 1 && v <= hi)) { e.target.value = S.ops[key]; setStatus(`1~${hi} 사이로 입력하세요`, "error"); return; }
   setStatus(""); S.ops[key] = v; renderFinal();
 });
-$("btn-demo").addEventListener("click", () => { if (!S.loading) load(fetch("/api/demo"), "데모 · 한빛제조 (가상)"); });
+$("btn-demo").addEventListener("click", () => { if (!S.loading) load(api("/api/demo"), "데모 · 한빛제조 (가상)"); });
 // 작업 파일: 새로고침·다른 날 이어하기용. 서버에 저장하지 않고 사용자가 파일로 보관한다.
 const WORK_FORMAT = "rater-calibration-lens/work-v1";
 function saveWork() {
@@ -967,7 +970,7 @@ async function restoreWork(file) {
   let w;
   try { w = JSON.parse(await file.text()); } catch { setStatus("작업 파일을 읽지 못했습니다 · 이 도구에서 저장한 .json 파일인지 확인하세요", "error"); return; }
   if (w?.format !== WORK_FORMAT || !Array.isArray(w.rows)) { setStatus("이 도구의 작업 파일이 아닙니다", "error"); return; }
-  const ok = await load(fetch("/api/analyze/rows", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows: w.rows }) }), w.source || "작업 파일");
+  const ok = await load(api("/api/analyze/rows", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows: w.rows }) }), w.source || "작업 파일");
   if (!ok) return;
   S.k = Math.min(S.data.profile.n, Math.max(1, Number(w.k) || S.k));
   if (S.data.models.some((m) => m.model === w.model && m.status !== "failed")) S.model = w.model;
@@ -983,7 +986,7 @@ const upload = (f) => {
   if (!f) return;
   if (/\.json$/i.test(f.name)) { restoreWork(f); return; }
   const fd = new FormData(); fd.append("file", f);
-  load(fetch("/api/analyze", { method: "POST", body: fd }), f.name);
+  load(api("/api/analyze", { method: "POST", body: fd }), f.name);
 };
 $("file").addEventListener("change", (e) => { upload(e.target.files[0]); e.target.value = ""; });
 const drop = $("drop");
@@ -1028,4 +1031,5 @@ $("review-body").addEventListener("keydown", (e) => {
   document.querySelector(`[data-fid="row:${CSS.escape(S.sel)}"]`)?.focus();
 });
 
+if (STATIC) window.RCLPy.boot((msg) => { if (!S.data) setStatus(msg); }).catch((e) => setStatus(e.message, "error")); // 첫 화면부터 미리 준비
 route();

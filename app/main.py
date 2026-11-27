@@ -1,21 +1,19 @@
 """FastAPI 진입점. 업로드 파일은 메모리에서만 읽고 저장하지 않는다 (prd.md 4절)."""
-import io
 import json
 import mimetypes
 from pathlib import Path
 
 import pandas as pd
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import analysis
+from app import pybridge
 from app.demo import generate
 
 ROOT = Path(__file__).resolve().parent
 mimetypes.add_type("image/webp", ".webp")  # Windows 기본 표에 없어 octet-stream으로 나가는 것 방지
-MAX_BYTES = 5 * 1024 * 1024
 
 app = FastAPI(title="Rater Calibration Lens")
 
@@ -29,55 +27,30 @@ async def no_stale_static(request, call_next):
     return resp
 
 
-def _read_table(name: str, data: bytes) -> pd.DataFrame:
-    suffix = Path(name).suffix.lower()
-    if suffix == ".xlsx":
-        return pd.read_excel(io.BytesIO(data), engine="openpyxl")
-    if suffix == ".csv":
-        for enc in ("utf-8-sig", "cp949"):  # 한국어 엑셀 CSV는 cp949가 흔함
-            try:
-                return pd.read_csv(io.BytesIO(data), encoding=enc)
-            except UnicodeDecodeError:
-                continue
-        raise HTTPException(422, "CSV 인코딩을 읽을 수 없습니다. UTF-8 또는 CP949로 저장해 주세요.")
-    raise HTTPException(415, "CSV 또는 xlsx 파일만 올릴 수 있습니다.")
+def _respond(result: tuple[int, dict]):
+    status, body = result
+    return body if status == 200 else JSONResponse(body, status_code=status)
 
 
-def _run(df: pd.DataFrame, source: str):
-    try:
-        return {"source": source, **analysis.analyze(df)}
-    except analysis.ValidationError as e:
-        return JSONResponse({"errors": e.errors}, status_code=422)
-
-
+# 요청 처리 본체는 app/pybridge.py — 브라우저(Pyodide) 배포판과 같은 코드
 @app.get("/api/demo")
 def demo():
-    df, _ = generate()
-    return _run(df, "demo")
+    return _respond(pybridge.demo())
 
 
 class Rows(BaseModel):
-    rows: list[dict] = Field(max_length=20000)
+    rows: list[dict] = Field(max_length=pybridge.MAX_ROWS)
 
 
 @app.post("/api/analyze/rows")
 def analyze_rows(body: Rows):
     """화면에서 평가 점수를 입력·수정한 뒤 다시 보정한다. 메모리에서만 처리."""
-    return _run(pd.DataFrame(body.rows), "edited")
+    return _respond(pybridge.analyze_rows(body.rows))
 
 
 @app.post("/api/analyze")
 def analyze(file: UploadFile = File(...)):
-    data = file.file.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise HTTPException(413, "파일은 5MB 이하만 올릴 수 있습니다.")
-    try:
-        df = _read_table(file.filename or "", data)
-    except HTTPException:
-        raise
-    except Exception as e:  # noqa: BLE001 — 깨진 파일은 사용자에게 문장으로 알린다
-        return JSONResponse({"errors": [f"파일을 읽지 못했습니다: {type(e).__name__}"]}, status_code=422)
-    return _run(df, "upload")
+    return _respond(pybridge.analyze_file(file.filename or "", file.file.read(pybridge.MAX_BYTES + 1)))
 
 
 @app.get("/api/evidence")
