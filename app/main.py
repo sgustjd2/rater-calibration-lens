@@ -1,11 +1,12 @@
 """FastAPI 진입점. 업로드 파일은 메모리에서만 읽고 저장하지 않는다 (prd.md 4절)."""
 import io
 import json
+import mimetypes
 from pathlib import Path
 
 import pandas as pd
-from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -13,6 +14,7 @@ from app import analysis
 from app.demo import generate
 
 ROOT = Path(__file__).resolve().parent
+mimetypes.add_type("image/webp", ".webp")  # Windows 기본 표에 없어 octet-stream으로 나가는 것 방지
 MAX_BYTES = 5 * 1024 * 1024
 
 app = FastAPI(title="Rater Calibration Lens")
@@ -99,4 +101,46 @@ def demo_csv():
     return _csv(generate()[0], "synthetic_ratings_500.csv")
 
 
-app.mount("/", StaticFiles(directory=ROOT / "static", html=True), name="static")
+# 공개 소개 페이지(/)는 검색에 노출, 업무 앱(/app)은 noindex. 내용 없는 앱 화면 대신 소개 페이지가 검색 결과에 걸리게 한다.
+@app.get("/", include_in_schema=False)
+def landing():
+    return FileResponse(ROOT / "static" / "landing.html", media_type="text/html")
+
+
+@app.get("/app", include_in_schema=False)
+def app_page():
+    # 업무 화면은 검색 제외. robots.txt로 막지 않고 헤더·메타로 알린다 (막으면 noindex를 못 읽음)
+    return FileResponse(ROOT / "static" / "index.html", media_type="text/html", headers={"X-Robots-Tag": "noindex, nofollow"})
+
+
+@app.get("/landing.html", include_in_schema=False)
+def landing_dup():
+    return RedirectResponse("/", status_code=301)  # 같은 내용 두 주소 색인 방지
+
+
+@app.get("/index.html", include_in_schema=False)
+def app_dup():
+    return RedirectResponse("/app", status_code=301)
+
+
+@app.get("/app/", include_in_schema=False)
+def app_slash():
+    return RedirectResponse("/app", status_code=308)  # 상대 경로 자산(app.css)이 /app/ 아래로 가지 않게
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots(request: Request):
+    base = str(request.base_url).rstrip("/")
+    lines = ["User-agent: *", "Allow: /", "Disallow: /api/", f"Sitemap: {base}/sitemap.xml"]
+    return PlainTextResponse("\n".join(lines) + "\n")
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def sitemap(request: Request):
+    base = str(request.base_url).rstrip("/")
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+           f"<url><loc>{base}/</loc><changefreq>monthly</changefreq></url></urlset>\n")
+    return Response(xml, media_type="application/xml")
+
+
+app.mount("/", StaticFiles(directory=ROOT / "static", html=False), name="static")

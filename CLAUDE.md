@@ -9,14 +9,14 @@
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-앱: http://127.0.0.1:8000 · 실행·브라우저 확인은 `.claude/launch.json`의 `app` 설정으로 `preview_start`.
+소개 페이지: http://127.0.0.1:8000 (검색 노출) · 업무 앱: http://127.0.0.1:8000/app (noindex) · 실행·브라우저 확인은 `.claude/launch.json`의 `app` 설정으로 `preview_start`.
 
 ## 구조
 
 - `app/analysis.py` 검증·MixedLM 적합·순위 지표. 순수 함수. 근거 코드 `_reference/기말제출물/analysis/run_analysis.py`
 - `app/demo.py` 가상 데모 데이터 (기말 생성식, 고정 시드)
 - `app/main.py` FastAPI + 정적 파일
-- `app/static/` index.html / app.css / app.js — 빌드 도구·UI·차트 라이브러리 추가 금지
+- `app/static/` landing.html·landing.css(소개, `/`) · index.html·app.css·app.js(앱, `/app`) · assets/(실제 화면 캡처) — 빌드 도구·UI·차트 라이브러리 추가 금지
 - `data/evidence.json` 기말 시뮬레이션 요약
 - `_reference/` 기말 제출 패키지. **읽기 전용** (권한으로 수정 차단)
 

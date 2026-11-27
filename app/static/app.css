@@ -38,7 +38,7 @@ a { color: var(--accent-ink); }
 .top .av { background: var(--accent); color: #fff; }
 .icon-btn { display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: none; color: var(--ink-2); border-radius: var(--r); cursor: pointer; }
 .icon-btn:hover { background: var(--hover); }
-.logo { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; letter-spacing: -0.01em; white-space: nowrap; }
+.logo { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; letter-spacing: -0.01em; white-space: nowrap; color: inherit; text-decoration: none; }
 .top-sep { width: 1px; height: 16px; background: #3a4a6b; margin: 0 4px; }
 .context { display: flex; gap: 8px; align-items: center; white-space: nowrap; font-weight: 500; }
 .context .dim { color: #a4aebb; font-weight: 400; }
@@ -84,6 +84,7 @@ a { color: var(--accent-ink); }
   background: var(--card); color: var(--ink-1); font: inherit; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; flex: none; }
 .btn:hover { background: var(--hover); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:active:not(:disabled), .decide button:active:not(:disabled), .presets button:active:not(:disabled) { transform: translateY(1px); } /* 눌림 피드백 */
 .btn.primary:hover { background: var(--accent-hover); }
 .btn.ghost { border-color: transparent; color: var(--ink-2); }
 .btn.sm { height: 32px; padding: 0 10px; font-size: 13px; }
@@ -424,6 +425,7 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border-radius: 4px; bord
   .scrim:not([hidden]) { display: block; position: fixed; inset: 52px 0 0; z-index: 35; background: rgba(25, 31, 40, .32); }
   .top { padding: 0 12px 0 8px; } .context, .top-sep, .who-chip { display: none; }
   .content { padding: 16px 16px 32px; } .kpis { gap: 10px; }
+  .btn { height: 44px; } .btn.sm { height: 40px; } .icon-btn { width: 44px; height: 44px; } .presets button { height: 42px; } /* 터치 44px */
   .page-head { flex-wrap: wrap; align-items: flex-start; } .page-head h1 { font-size: 19px; }
   .page-actions { margin-left: 0; width: 100%; } .page-actions .btn { flex: 1; }
   .guard { font-size: 13px; margin-bottom: 16px; }

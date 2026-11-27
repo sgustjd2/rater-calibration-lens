@@ -84,3 +84,39 @@ def test_reanalyze_rows_rejects_infinite_score():
     rows[0]["rating_score"] = float("inf")
     r = client.post("/api/analyze/rows", content=__import__("json").dumps({"rows": rows}), headers={"Content-Type": "application/json"})
     assert r.status_code == 422
+
+
+def test_landing_is_indexable_with_seo_meta():
+    r = client.get("/")
+    assert r.status_code == 200 and "text/html" in r.headers["content-type"]
+    html = r.text
+    for needle in ['<html lang="ko"', '<meta name="description"', 'property="og:title"', 'application/ld+json', '"SoftwareApplication"', '"FAQPage"', "<h1"]:
+        assert needle in html, needle
+    assert html.count("<h1") == 1
+    assert "noindex" not in html
+
+
+def test_app_moved_to_app_path_and_not_indexed():
+    r = client.get("/app")
+    assert r.status_code == 200
+    assert 'id="app"' in r.text and 'name="robots" content="noindex' in r.text
+
+
+def test_robots_and_sitemap():
+    robots = client.get("/robots.txt")
+    assert robots.status_code == 200
+    # /app은 막지 않는다: 막으면 크롤러가 noindex를 못 읽어 URL만 색인될 수 있음
+    assert "Disallow: /api" in robots.text and "Disallow: /app" not in robots.text and "Sitemap:" in robots.text
+    sm = client.get("/sitemap.xml")
+    assert sm.status_code == 200 and "<loc>" in sm.text and "/app" not in sm.text
+
+
+def test_app_sends_noindex_header_and_duplicates_redirect():
+    assert "noindex" in client.get("/app").headers.get("x-robots-tag", "")
+    for path, target in [("/landing.html", "/"), ("/index.html", "/app")]:
+        r = client.get(path, follow_redirects=False)
+        assert r.status_code in (301, 308) and r.headers["location"] == target
+
+
+def test_webp_served_with_image_type():
+    assert client.get("/assets/hero.webp").headers["content-type"] == "image/webp"
