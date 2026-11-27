@@ -45,7 +45,7 @@
 - [x] 소개 페이지와 앱 헤더 통일(흰 GNB·같은 로고 마크·높이 64/56px), AI 대시보드식 색 띠 KPI 카드 → 구분선 한 줄 띠(요약·근거·진단·조직 영향 공통), 소개 페이지 캡처 갱신
 - [x] 국내 B2B SaaS 톤 정리: 연회색 바탕 #f2f4f6 + 테두리 없는 흰 카드(반경 10/12/16), 회색 채움 보조 버튼, 머리 띠 없는 표, 소개 페이지 같은 톤·캡처 갱신 (ui-reviewer 차단 없음)
 - [x] GitHub Pages 배포 준비: 요청 처리를 app/pybridge.py로 모아 서버·브라우저(Pyodide 314.0.8) 공용, scripts/build_pages.py 정적 빌드(상대 경로), .github/workflows/pages.yml (+테스트 5). 로컬 정적 서버에서 서버와 결과 일치 확인(모형 수치 6자리·전원 순위 해시 동일)
-- [ ] GitHub 저장소 생성·푸시·Pages 활성화
+- [x] GitHub 저장소 생성·푸시·Pages 활성화 (sgustjd2/rater-calibration-lens, https://sgustjd2.github.io/rater-calibration-lens/ 실배포에서 데모 분석 확인)
 ## 다음 (PoC 이후)
 - [ ] 사업성_검토.md 7절: 경쟁 제품 데모 확인, KOSIS 기업 수, EU AI Act 조문 확인
 - [ ] 비즈니스 모델 검증: HR 실무자 인터뷰 10명 (prd.md 8절 가설 표)
