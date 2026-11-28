@@ -20,7 +20,6 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/landing.css">
-<link rel="preload" as="image" href="/assets/hero.webp" fetchpriority="high">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -61,7 +60,7 @@
     </nav>
     <div class="gnb-cta">
       <a class="btn ghost" href="/app#load">파일로 시작</a>
-      <a class="btn primary" href="/app#summary">데모 체험하기</a>
+      <a class="btn primary" href="/app#summary">데모 체험하기<svg class="i arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
     </div>
   </div>
 </header>
@@ -71,19 +70,45 @@
   <section class="hero">
     <div class="wrap hero-copy">
       <p class="badge">HR 평가 캘리브레이션</p>
-      <h1>평가자마다 다른 점수 습관,<br>면담 명단에서 걸러내세요</h1>
+      <h1><span class="line">평가자마다 다른 점수 습관,</span> <span class="line">면담 명단에서 <span class="mark">걸러내세요</span></span></h1>
       <p class="lead">팀장별 점수 차이를 보정해 성과개선 면담 대상이 누가 바뀌는지 회의 전에 보여드려요.</p>
       <div class="cta">
-        <a class="btn primary lg" href="/app#summary">데모 체험하기</a>
+        <a class="btn primary lg" href="/app#summary">데모 체험하기<svg class="i arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         <a class="btn lg" href="/app#load">평가 파일로 시작</a>
       </div>
       <p class="hint">가상 조직 500명 데이터로 바로 열려요. 가입 없이 쓸 수 있어요.</p>
     </div>
+    <!-- 히어로 모션 그래픽: 데모 500명의 실제 분석 결과 (원점수 순위 → 보정 순위) -->
     <div class="wrap">
-      <figure class="hero-shot">
-        <img src="/assets/hero.webp" width="1800" height="1125" fetchpriority="high"
-             alt="보정 결과 요약 화면. 면담 가능 인원 100명 중 그대로 포함 80명, 보정 후 새로 포함 20명, 보정 후 제외 20명을 보정 보드로 보여준다">
-      </figure>
+      <div class="stage" id="stage">
+        <div class="stage-head">
+          <p class="stage-cap"><span class="cap-a" aria-hidden="true">원점수 순위로 줄을 세우면</span><span class="cap-b">평가자 성향을 보정하면 이렇게 바뀌어요</span></p>
+          <button type="button" class="btn sm" id="mg-toggle">모션 멈추기</button>
+        </div>
+        <div class="stage-body">
+          <svg class="mg-board" viewBox="0 0 640 420" role="img" aria-labelledby="mg-desc">
+<rect class="z both" x="52" y="14" width="287.0" height="178.0"/>
+<rect class="z in" x="339.0" y="14" width="287.0" height="178.0"/>
+<rect class="z out" x="52" y="192.0" width="287.0" height="178.0"/>
+<rect class="frame" x="52" y="14" width="574" height="356"/>
+<line class="diag" x1="52.0" y1="14.0" x2="626.0" y2="370.0"/>
+<line class="edge v" x1="339.0" x2="339.0" y1="14" y2="370"/>
+<line class="edge h" x1="52" x2="626" y1="192.0" y2="192.0"/>
+<text class="edge-t" x="347.0" y="360">면담 경계 100위</text>
+<line class="st out" x1="155.8" x2="155.8" y1="78.4" y2="253.7" style="--d:0.15s;transform-origin:155.8px 78.4px"/><line class="st out" x1="164.5" x2="164.5" y1="83.8" y2="269.8" style="--d:0.16s;transform-origin:164.5px 83.8px"/><line class="st out" x1="167.4" x2="167.4" y1="85.6" y2="271.6" style="--d:0.16s;transform-origin:167.4px 85.6px"/><line class="st out" x1="173.1" x2="173.1" y1="89.1" y2="282.3" style="--d:0.17s;transform-origin:173.1px 89.1px"/><line class="st out" x1="196.2" x2="196.2" y1="103.4" y2="216.2" style="--d:0.20s;transform-origin:196.2px 103.4px"/><line class="st out" x1="213.5" x2="213.5" y1="114.2" y2="345.0" style="--d:0.23s;transform-origin:213.5px 114.2px"/><line class="st out" x1="219.3" x2="219.3" y1="117.8" y2="239.4" style="--d:0.24s;transform-origin:219.3px 117.8px"/><line class="st out" x1="222.2" x2="222.2" y1="119.5" y2="361.1" style="--d:0.24s;transform-origin:222.2px 119.5px"/><line class="st out" x1="225.1" x2="225.1" y1="121.3" y2="205.4" style="--d:0.24s;transform-origin:225.1px 121.3px"/><line class="st out" x1="227.9" x2="227.9" y1="123.1" y2="221.5" style="--d:0.25s;transform-origin:227.9px 123.1px"/><line class="st out" x1="233.7" x2="233.7" y1="126.7" y2="223.3" style="--d:0.26s;transform-origin:233.7px 126.7px"/><line class="st out" x1="253.9" x2="253.9" y1="139.2" y2="280.6" style="--d:0.28s;transform-origin:253.9px 139.2px"/><line class="st out" x1="265.4" x2="265.4" y1="146.4" y2="370.0" style="--d:0.30s;transform-origin:265.4px 146.4px"/><line class="st out" x1="271.2" x2="271.2" y1="150.0" y2="196.5" style="--d:0.31s;transform-origin:271.2px 150.0px"/><line class="st out" x1="294.3" x2="294.3" y1="164.3" y2="370.0" style="--d:0.34s;transform-origin:294.3px 164.3px"/><line class="st out" x1="300.1" x2="300.1" y1="167.8" y2="337.8" style="--d:0.35s;transform-origin:300.1px 167.8px"/><line class="st out" x1="311.6" x2="311.6" y1="175.0" y2="194.7" style="--d:0.36s;transform-origin:311.6px 175.0px"/><line class="st out" x1="331.8" x2="331.8" y1="187.5" y2="325.3" style="--d:0.39s;transform-origin:331.8px 187.5px"/><line class="st out" x1="334.7" x2="334.7" y1="189.3" y2="234.0" style="--d:0.40s;transform-origin:334.7px 189.3px"/><line class="st out" x1="337.6" x2="337.6" y1="191.1" y2="207.2" style="--d:0.40s;transform-origin:337.6px 191.1px"/><line class="st in" x1="346.2" x2="346.2" y1="196.5" y2="83.8" style="--d:0.41s;transform-origin:346.2px 196.5px"/><line class="st in" x1="349.1" x2="349.1" y1="198.3" y2="101.7" style="--d:0.42s;transform-origin:349.1px 198.3px"/><line class="st in" x1="360.6" x2="360.6" y1="205.4" y2="105.2" style="--d:0.43s;transform-origin:360.6px 205.4px"/><line class="st in" x1="377.9" x2="377.9" y1="216.2" y2="158.9" style="--d:0.46s;transform-origin:377.9px 216.2px"/><line class="st in" x1="401.0" x2="401.0" y1="230.5" y2="130.3" style="--d:0.49s;transform-origin:401.0px 230.5px"/><line class="st in" x1="412.6" x2="412.6" y1="237.6" y2="107.0" style="--d:0.50s;transform-origin:412.6px 237.6px"/><line class="st in" x1="415.4" x2="415.4" y1="239.4" y2="180.4" style="--d:0.51s;transform-origin:415.4px 239.4px"/><line class="st in" x1="429.9" x2="429.9" y1="248.4" y2="123.1" style="--d:0.53s;transform-origin:429.9px 248.4px"/><line class="st in" x1="438.5" x2="438.5" y1="253.7" y2="146.4" style="--d:0.54s;transform-origin:438.5px 253.7px"/><line class="st in" x1="452.9" x2="452.9" y1="262.7" y2="141.0" style="--d:0.56s;transform-origin:452.9px 262.7px"/><line class="st in" x1="458.7" x2="458.7" y1="266.2" y2="112.4" style="--d:0.57s;transform-origin:458.7px 266.2px"/><line class="st in" x1="461.6" x2="461.6" y1="268.0" y2="117.8" style="--d:0.57s;transform-origin:461.6px 268.0px"/><line class="st in" x1="473.1" x2="473.1" y1="275.2" y2="164.3" style="--d:0.59s;transform-origin:473.1px 275.2px"/><line class="st in" x1="478.9" x2="478.9" y1="278.8" y2="176.8" style="--d:0.60s;transform-origin:478.9px 278.8px"/><line class="st in" x1="484.7" x2="484.7" y1="282.3" y2="187.5" style="--d:0.60s;transform-origin:484.7px 282.3px"/><line class="st in" x1="487.5" x2="487.5" y1="284.1" y2="189.3" style="--d:0.61s;transform-origin:487.5px 284.1px"/><line class="st in" x1="490.4" x2="490.4" y1="285.9" y2="162.5" style="--d:0.61s;transform-origin:490.4px 285.9px"/><line class="st in" x1="496.2" x2="496.2" y1="289.5" y2="167.8" style="--d:0.62s;transform-origin:496.2px 289.5px"/><line class="st in" x1="499.1" x2="499.1" y1="291.3" y2="191.1" style="--d:0.62s;transform-origin:499.1px 291.3px"/><line class="st in" x1="522.2" x2="522.2" y1="305.6" y2="171.4" style="--d:0.66s;transform-origin:522.2px 305.6px"/>
+<circle class="dt both" cx="52.0" cy="17.6" r="3.6" style="--d:0.00s;--dy:-3.6px"/><circle class="dt both" cx="54.9" cy="19.4" r="3.6" style="--d:0.01s;--dy:-3.6px"/><circle class="dt both" cx="57.8" cy="22.9" r="3.6" style="--d:0.01s;--dy:-5.4px"/><circle class="dt both" cx="60.7" cy="21.2" r="3.6" style="--d:0.02s;--dy:-1.8px"/><circle class="dt both" cx="63.5" cy="26.5" r="3.6" style="--d:0.02s;--dy:-5.4px"/><circle class="dt both" cx="66.4" cy="39.0" r="3.6" style="--d:0.02s;--dy:-16.1px"/><circle class="dt both" cx="69.3" cy="89.1" r="3.6" style="--d:0.03s;--dy:-64.4px"/><circle class="dt both" cx="72.2" cy="60.5" r="3.6" style="--d:0.03s;--dy:-34.0px"/><circle class="dt both" cx="75.1" cy="98.1" r="3.6" style="--d:0.04s;--dy:-69.8px"/><circle class="dt both" cx="78.0" cy="33.7" r="3.6" style="--d:0.04s;--dy:-3.6px"/><circle class="dt both" cx="80.8" cy="15.8" r="3.6" style="--d:0.04s;--dy:16.1px"/><circle class="dt both" cx="83.7" cy="37.3" r="3.6" style="--d:0.05s;--dy:-3.6px"/><circle class="dt both" cx="86.6" cy="14.0" r="3.6" style="--d:0.05s;--dy:21.5px"/><circle class="dt both" cx="89.5" cy="40.8" r="3.6" style="--d:0.06s;--dy:-3.6px"/><circle class="dt both" cx="92.4" cy="108.8" r="3.6" style="--d:0.06s;--dy:-69.8px"/><circle class="dt both" cx="95.3" cy="110.6" r="3.6" style="--d:0.06s;--dy:-69.8px"/><circle class="dt both" cx="98.2" cy="24.7" r="3.6" style="--d:0.07s;--dy:17.9px"/><circle class="dt both" cx="101.0" cy="46.2" r="3.6" style="--d:0.07s;--dy:-1.8px"/><circle class="dt both" cx="103.9" cy="116.0" r="3.6" style="--d:0.08s;--dy:-69.8px"/><circle class="dt both" cx="106.8" cy="69.5" r="3.6" style="--d:0.08s;--dy:-21.5px"/><circle class="dt both" cx="109.7" cy="31.9" r="3.6" style="--d:0.08s;--dy:17.9px"/><circle class="dt both" cx="112.6" cy="55.1" r="3.6" style="--d:0.09s;--dy:-3.6px"/><circle class="dt both" cx="115.5" cy="35.5" r="3.6" style="--d:0.09s;--dy:17.9px"/><circle class="dt both" cx="118.3" cy="28.3" r="3.6" style="--d:0.10s;--dy:26.8px"/><circle class="dt both" cx="121.2" cy="148.2" r="3.6" style="--d:0.10s;--dy:-91.2px"/><circle class="dt both" cx="124.1" cy="74.8" r="3.6" style="--d:0.10s;--dy:-16.1px"/><circle class="dt both" cx="127.0" cy="58.7" r="3.6" style="--d:0.11s;--dy:1.8px"/><circle class="dt both" cx="129.9" cy="78.4" r="3.6" style="--d:0.11s;--dy:-16.1px"/><circle class="dt both" cx="132.8" cy="56.9" r="3.6" style="--d:0.12s;--dy:7.2px"/><circle class="dt both" cx="135.6" cy="82.0" r="3.6" style="--d:0.12s;--dy:-16.1px"/><circle class="dt both" cx="138.5" cy="103.4" r="3.6" style="--d:0.12s;--dy:-35.8px"/><circle class="dt both" cx="141.4" cy="65.9" r="3.6" style="--d:0.13s;--dy:3.6px"/><circle class="dt both" cx="144.3" cy="92.7" r="3.6" style="--d:0.13s;--dy:-21.5px"/><circle class="dt both" cx="147.2" cy="132.1" r="3.6" style="--d:0.14s;--dy:-59.0px"/><circle class="dt both" cx="150.1" cy="133.9" r="3.6" style="--d:0.14s;--dy:-59.0px"/><circle class="dt both" cx="153.0" cy="30.1" r="3.6" style="--d:0.14s;--dy:46.5px"/><circle class="dt out" cx="155.8" cy="253.7" r="5.6" style="--d:0.15s;--dy:-175.3px"/><circle class="dt both" cx="158.7" cy="64.1" r="3.6" style="--d:0.15s;--dy:16.1px"/><circle class="dt both" cx="161.6" cy="96.3" r="3.6" style="--d:0.16s;--dy:-14.3px"/><circle class="dt out" cx="164.5" cy="269.8" r="5.6" style="--d:0.16s;--dy:-186.1px"/><circle class="dt out" cx="167.4" cy="271.6" r="5.6" style="--d:0.16s;--dy:-186.1px"/><circle class="dt both" cx="170.3" cy="71.2" r="3.6" style="--d:0.17s;--dy:16.1px"/><circle class="dt out" cx="173.1" cy="282.3" r="5.6" style="--d:0.17s;--dy:-193.2px"/><circle class="dt both" cx="176.0" cy="85.6" r="3.6" style="--d:0.18s;--dy:5.4px"/><circle class="dt both" cx="178.9" cy="87.3" r="3.6" style="--d:0.18s;--dy:5.4px"/><circle class="dt both" cx="181.8" cy="142.8" r="3.6" style="--d:0.18s;--dy:-48.3px"/><circle class="dt both" cx="184.7" cy="67.7" r="3.6" style="--d:0.19s;--dy:28.6px"/><circle class="dt both" cx="187.6" cy="51.6" r="3.6" style="--d:0.19s;--dy:46.5px"/><circle class="dt both" cx="190.5" cy="128.5" r="3.6" style="--d:0.20s;--dy:-28.6px"/><circle class="dt both" cx="193.3" cy="53.4" r="3.6" style="--d:0.20s;--dy:48.3px"/><circle class="dt out" cx="196.2" cy="216.2" r="5.6" style="--d:0.20s;--dy:-112.7px"/><circle class="dt both" cx="199.1" cy="42.6" r="3.6" style="--d:0.21s;--dy:62.6px"/><circle class="dt both" cx="202.0" cy="44.4" r="3.6" style="--d:0.21s;--dy:62.6px"/><circle class="dt both" cx="204.9" cy="135.6" r="3.6" style="--d:0.22s;--dy:-26.8px"/><circle class="dt both" cx="207.8" cy="49.8" r="3.6" style="--d:0.22s;--dy:60.8px"/><circle class="dt both" cx="210.6" cy="178.6" r="3.6" style="--d:0.22s;--dy:-66.2px"/><circle class="dt out" cx="213.5" cy="345.0" r="5.6" style="--d:0.23s;--dy:-230.8px"/><circle class="dt both" cx="216.4" cy="99.9" r="3.6" style="--d:0.23s;--dy:16.1px"/><circle class="dt out" cx="219.3" cy="239.4" r="5.6" style="--d:0.24s;--dy:-121.6px"/><circle class="dt out" cx="222.2" cy="361.1" r="5.6" style="--d:0.24s;--dy:-241.5px"/><circle class="dt out" cx="225.1" cy="205.4" r="5.6" style="--d:0.24s;--dy:-84.1px"/><circle class="dt out" cx="227.9" cy="221.5" r="5.6" style="--d:0.25s;--dy:-98.4px"/><circle class="dt both" cx="230.8" cy="126.7" r="3.6" style="--d:0.25s;--dy:-1.8px"/><circle class="dt out" cx="233.7" cy="223.3" r="5.6" style="--d:0.26s;--dy:-96.6px"/><circle class="dt both" cx="236.6" cy="48.0" r="3.6" style="--d:0.26s;--dy:80.5px"/><circle class="dt both" cx="239.5" cy="166.1" r="3.6" style="--d:0.26s;--dy:-35.8px"/><circle class="dt both" cx="242.4" cy="144.6" r="3.6" style="--d:0.27s;--dy:-12.5px"/><circle class="dt both" cx="245.3" cy="62.3" r="3.6" style="--d:0.27s;--dy:71.6px"/><circle class="dt both" cx="248.1" cy="76.6" r="3.6" style="--d:0.28s;--dy:59.0px"/><circle class="dt both" cx="251.0" cy="139.2" r="3.6" style="--d:0.28s;--dy:-1.8px"/><circle class="dt out" cx="253.9" cy="280.6" r="5.6" style="--d:0.28s;--dy:-141.3px"/><circle class="dt both" cx="256.8" cy="185.7" r="3.6" style="--d:0.29s;--dy:-44.7px"/><circle class="dt both" cx="259.7" cy="160.7" r="3.6" style="--d:0.29s;--dy:-17.9px"/><circle class="dt both" cx="262.6" cy="80.2" r="3.6" style="--d:0.30s;--dy:64.4px"/><circle class="dt out" cx="265.4" cy="370.0" r="5.6" style="--d:0.30s;--dy:-223.6px"/><circle class="dt both" cx="268.3" cy="124.9" r="3.6" style="--d:0.30s;--dy:23.3px"/><circle class="dt out" cx="271.2" cy="196.5" r="5.6" style="--d:0.31s;--dy:-46.5px"/><circle class="dt both" cx="274.1" cy="173.2" r="3.6" style="--d:0.31s;--dy:-21.5px"/><circle class="dt both" cx="277.0" cy="182.2" r="3.6" style="--d:0.32s;--dy:-28.6px"/><circle class="dt both" cx="279.9" cy="169.6" r="3.6" style="--d:0.32s;--dy:-14.3px"/><circle class="dt both" cx="282.8" cy="114.2" r="3.6" style="--d:0.32s;--dy:42.9px"/><circle class="dt both" cx="285.6" cy="121.3" r="3.6" style="--d:0.33s;--dy:37.6px"/><circle class="dt both" cx="288.5" cy="73.0" r="3.6" style="--d:0.33s;--dy:87.7px"/><circle class="dt both" cx="291.4" cy="137.4" r="3.6" style="--d:0.34s;--dy:25.0px"/><circle class="dt out" cx="294.3" cy="370.0" r="5.6" style="--d:0.34s;--dy:-205.7px"/><circle class="dt both" cx="297.2" cy="119.5" r="3.6" style="--d:0.34s;--dy:46.5px"/><circle class="dt out" cx="300.1" cy="337.8" r="5.6" style="--d:0.35s;--dy:-169.9px"/><circle class="dt both" cx="302.9" cy="150.0" r="3.6" style="--d:0.35s;--dy:19.7px"/><circle class="dt both" cx="305.8" cy="151.7" r="3.6" style="--d:0.36s;--dy:19.7px"/><circle class="dt both" cx="308.7" cy="94.5" r="3.6" style="--d:0.36s;--dy:78.7px"/><circle class="dt out" cx="311.6" cy="194.7" r="5.6" style="--d:0.36s;--dy:-19.7px"/><circle class="dt both" cx="314.5" cy="153.5" r="3.6" style="--d:0.37s;--dy:23.3px"/><circle class="dt both" cx="317.4" cy="155.3" r="3.6" style="--d:0.37s;--dy:23.3px"/><circle class="dt both" cx="320.3" cy="157.1" r="3.6" style="--d:0.38s;--dy:23.3px"/><circle class="dt both" cx="323.1" cy="175.0" r="3.6" style="--d:0.38s;--dy:7.2px"/><circle class="dt both" cx="326.0" cy="90.9" r="3.6" style="--d:0.38s;--dy:93.0px"/><circle class="dt both" cx="328.9" cy="183.9" r="3.6" style="--d:0.39s;--dy:1.8px"/><circle class="dt out" cx="331.8" cy="325.3" r="5.6" style="--d:0.39s;--dy:-137.7px"/><circle class="dt out" cx="334.7" cy="234.0" r="5.6" style="--d:0.40s;--dy:-44.7px"/><circle class="dt out" cx="337.6" cy="207.2" r="5.6" style="--d:0.40s;--dy:-16.1px"/><circle class="dt in" cx="346.2" cy="83.8" r="5.6" style="--d:0.41s;--dy:112.7px"/><circle class="dt in" cx="349.1" cy="101.7" r="5.6" style="--d:0.42s;--dy:96.6px"/><circle class="dt in" cx="360.6" cy="105.2" r="5.6" style="--d:0.43s;--dy:100.2px"/><circle class="dt in" cx="377.9" cy="158.9" r="5.6" style="--d:0.46s;--dy:57.2px"/><circle class="dt in" cx="401.0" cy="130.3" r="5.6" style="--d:0.49s;--dy:100.2px"/><circle class="dt in" cx="412.6" cy="107.0" r="5.6" style="--d:0.50s;--dy:130.6px"/><circle class="dt in" cx="415.4" cy="180.4" r="5.6" style="--d:0.51s;--dy:59.0px"/><circle class="dt in" cx="429.9" cy="123.1" r="5.6" style="--d:0.53s;--dy:125.2px"/><circle class="dt in" cx="438.5" cy="146.4" r="5.6" style="--d:0.54s;--dy:107.3px"/><circle class="dt in" cx="452.9" cy="141.0" r="5.6" style="--d:0.56s;--dy:121.6px"/><circle class="dt in" cx="458.7" cy="112.4" r="5.6" style="--d:0.57s;--dy:153.8px"/><circle class="dt in" cx="461.6" cy="117.8" r="5.6" style="--d:0.57s;--dy:150.3px"/><circle class="dt in" cx="473.1" cy="164.3" r="5.6" style="--d:0.59s;--dy:110.9px"/><circle class="dt in" cx="478.9" cy="176.8" r="5.6" style="--d:0.60s;--dy:102.0px"/><circle class="dt in" cx="484.7" cy="187.5" r="5.6" style="--d:0.60s;--dy:94.8px"/><circle class="dt in" cx="487.5" cy="189.3" r="5.6" style="--d:0.61s;--dy:94.8px"/><circle class="dt in" cx="490.4" cy="162.5" r="5.6" style="--d:0.61s;--dy:123.4px"/><circle class="dt in" cx="496.2" cy="167.8" r="5.6" style="--d:0.62s;--dy:121.6px"/><circle class="dt in" cx="499.1" cy="191.1" r="5.6" style="--d:0.62s;--dy:100.2px"/><circle class="dt in" cx="522.2" cy="171.4" r="5.6" style="--d:0.66s;--dy:134.2px"/>
+<text class="ax" x="339.0" y="402" text-anchor="middle">원점수 순위 → (1위 = 최하위)</text>
+<text class="ax" x="18" y="192.0" text-anchor="middle" transform="rotate(-90 18 192.0)">← 보정 순위</text>
+</svg>
+          <p class="sr-only" id="mg-desc">가상 조직 500명 중 면담 가능 인원 100명 기준. 보정하면 80명은 그대로 포함되고, 20명이 새로 포함되며, 20명이 제외됩니다.</p>
+          <ul class="stage-counts">
+            <li class="c-both"><span>그대로 포함</span><b>80<small>명</small></b></li>
+            <li class="c-in"><span>보정 후 새로 포함</span><b>20<small>명</small></b></li>
+            <li class="c-out"><span>보정 후 제외</span><b>20<small>명</small></b></li>
+          </ul>
+        </div>
+        <p class="stage-note">가상 조직 500명 데모의 분석 결과 · 면담 가능 인원 100명 · 부서·직급·근속 반영</p>
+      </div>
     </div>
   </section>
 
@@ -194,7 +219,7 @@
     <div class="wrap">
       <div class="banner-in">
         <div><h2>이번 평가 시즌, 회의 전에 먼저 확인해 보세요</h2><p>가상 조직 500명 데이터로 바로 열려요</p></div>
-        <a class="btn primary lg" href="/app#summary">데모 체험하기</a>
+        <a class="btn primary lg" href="/app#summary">데모 체험하기<svg class="i arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
   </section>
@@ -216,10 +241,11 @@
 </footer>
 
 <!-- 모바일 하단 고정 버튼 (국내 앱 관용 패턴) -->
-<div class="sticky-cta"><a class="btn primary lg" href="/app#summary">데모 체험하기</a></div>
+<div class="sticky-cta"><a class="btn primary lg" href="/app#summary">데모 체험하기<svg class="i arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
 
 <!-- 아이콘: Lucide (ISC), 앱과 같은 세트 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></symbol>
   <symbol id="i-compare" viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
@@ -240,6 +266,16 @@
     el.classList.add("reveal"); io.observe(el);
     el.addEventListener("focusin", () => el.classList.add("in")); // 키보드로 먼저 닿으면 바로 보이게
   }
+})();
+// 히어로 모션: 계속 움직이므로 멈춤 버튼 제공 (WCAG 2.2.2). 화면 밖에서는 자동으로 쉰다
+(() => {
+  const stage = document.getElementById("stage"), btn = document.getElementById("mg-toggle");
+  btn.addEventListener("click", () => {
+    const off = stage.classList.toggle("paused");
+    btn.textContent = off ? "모션 다시 재생" : "모션 멈추기";
+  });
+  stage.classList.add("live");
+  if (window.IntersectionObserver) new IntersectionObserver((es) => stage.classList.toggle("offscreen", !es[0].isIntersecting)).observe(stage);
 })();
 // 기능 탭: WAI-ARIA 탭 패턴 (화살표·Home·End)
 (() => {

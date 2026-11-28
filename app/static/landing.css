@@ -1,6 +1,6 @@
 /* Rater Calibration Lens 소개 페이지 · 한국형 B2B SaaS 템플릿
    가운데 히어로 + 큰 제품 화면, 문제 공감, 기능 탭, 숫자 효과, 사용 흐름, 안심 포인트, FAQ, 하단 배너, 모바일 하단 고정 버튼.
-   앱과 같은 토큰 · 강조 파랑 1색 · 반경 12/16/20 · 테두리 없는 카드 · 그라데이션·글로우 없음 · 모션은 hover/active 120ms */
+   앱과 같은 토큰 · 강조 파랑 1색 · 반경 12/16/20 · 테두리 없는 카드 · 그라데이션·글로우 없음 · 모션은 아래 모션 블록 */
 :root {
   --ink-1: #172033; --ink-2: #44506a; --ink-3: #5b6578;
   --line: #edf0f3; --line-2: #e1e5ea;
@@ -38,21 +38,6 @@ a { color: var(--accent-ink); }
 .btn.ghost { border-color: transparent; background: transparent; color: var(--ink-2); }
 .btn.ghost:hover { background: var(--soft); color: var(--ink-1); }
 .btn.lg { height: 52px; padding: 0 28px; font-size: 17px; }
-/* 모션: 200ms 이하, 동작 줄이기 설정·인쇄에서는 끈다 */
-@media screen and (prefers-reduced-motion: no-preference) {
-  .btn, .tabs button, .gnb nav a, .qa summary { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease; }
-  .btn:active, .tabs button:active { transform: translateY(1px); }
-  .gnb nav a { position: relative; }
-  .gnb nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; border-radius: 1px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 160ms ease; }
-  .gnb nav a:hover::after, .gnb nav a:focus-visible::after { transform: scaleX(1); }
-  .panel:not([hidden]) { animation: rise 180ms ease; }
-  .qa details[open] p { animation: rise 180ms ease; }
-  .qa summary::after { transition: transform 160ms ease; }
-  /* 스크롤 등장: JS가 화면 아래 섹션에만 .reveal을 붙임 (JS가 없으면 항상 보임) */
-  .reveal { opacity: 0; transform: translateY(16px); transition: opacity 200ms ease, transform 200ms ease; }
-  .reveal.in { opacity: 1; transform: none; }
-}
-@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 
 /* GNB */
 .gnb { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, .97); border-bottom: 1px solid var(--line); }
@@ -71,9 +56,144 @@ h1 { margin-top: 20px; font-size: clamp(32px, 4.4vw, 56px); line-height: 1.22; l
 .lead { margin: 20px auto 0; max-width: 34em; font-size: 19px; color: var(--ink-2); }
 .cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .hint { margin-top: 14px; color: var(--ink-3); font-size: 14px; }
-.hero-shot { margin: 56px auto -1px; max-width: 1080px; border-radius: var(--r-lg) var(--r-lg) 0 0; overflow: hidden; border: 1px solid var(--line-2); border-bottom: 0;
-  box-shadow: 0 -1px 2px rgba(23, 32, 51, .04), 0 -12px 32px rgba(23, 32, 51, .06); background: var(--card); }
-.hero-shot img { width: 100%; aspect-ratio: 1800 / 900; object-fit: cover; object-position: top; } /* 아래는 잘라 다음 섹션으로 이어짐 */
+/* 모션 그래픽 무대. 기본 스타일 = 보정이 끝난 상태 (모션이 꺼져 있으면 이 모습) */
+.stage { margin: 56px auto 72px; max-width: 1080px; padding: 28px 32px 22px; border-radius: var(--r-lg); background: var(--card); text-align: left; }
+.stage-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.stage-cap { display: grid; font-size: 21px; font-weight: 700; letter-spacing: -0.03em; }
+.stage-cap span { grid-area: 1 / 1; }
+.stage-cap .cap-a { opacity: 0; }
+.btn.sm { height: 36px; padding: 0 14px; font-size: 14px; }
+.hero .stage .btn { background: var(--fill); } .hero .stage .btn:hover { background: var(--fill-hover); } /* 흰 카드 위 버튼은 회색 채움 */
+#mg-toggle { display: none; flex: none; }
+.stage-body { display: grid; grid-template-columns: minmax(0, 1fr) 232px; gap: 28px; align-items: center; margin-top: 12px; }
+.mg-board { display: block; width: 100%; height: auto; font-family: inherit; }
+.mg-board .z.both { fill: #eef1f7; } .mg-board .z.in { fill: #e3ecfd; } .mg-board .z.out { fill: #fff1dc; }
+.mg-board .frame { fill: none; stroke: var(--line-2); }
+.mg-board .diag { stroke: #8a94a8; stroke-dasharray: 3 5; }
+.mg-board .edge { stroke: #c03a2b; stroke-width: 2; stroke-dasharray: 6 4; }
+.mg-board .edge-t { fill: #c03a2b; font-size: 14px; font-weight: 700; }
+.mg-board .ax { fill: var(--ink-3); font-size: 14px; }
+.mg-board .st { stroke-width: 1.5; } .mg-board .st.in { stroke: var(--accent); stroke-opacity: .45; } .mg-board .st.out { stroke: #f0a020; stroke-opacity: .8; }
+.mg-board .dt { transform-box: fill-box; transform-origin: center; }
+.mg-board .dt.both { fill: #9aa6bb; } .mg-board .dt.in { fill: var(--accent); stroke: #fff; stroke-width: 2; } .mg-board .dt.out { fill: #f0a020; stroke: #a35200; stroke-width: 2; }
+.stage-counts { display: grid; gap: 12px; }
+.stage-counts li { display: grid; gap: 2px; padding: 16px 20px; border-radius: var(--r); background: var(--bg); }
+.stage-counts span { color: var(--ink-2); font-size: 14px; font-weight: 600; }
+.stage-counts b { font-size: 36px; line-height: 1.2; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.stage-counts small { margin-left: 2px; font-size: 16px; font-weight: 700; }
+.stage-counts .c-in { background: var(--accent-weak); } .stage-counts .c-in b { color: var(--accent-ink); }
+.stage-counts .c-out { background: #fff1dc; } .stage-counts .c-out b { color: #a35200; }
+.stage-note { margin-top: 10px; color: var(--ink-3); font-size: 13px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+h1 .line { display: block; }
+h1 .mark { position: relative; display: inline-block; color: var(--accent-ink); }
+h1 .mark::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; border-radius: 3px; background: var(--accent); opacity: .28; transform-origin: left; }
+.i.arrow { width: 18px; height: 18px; }
+.btn.lg .i.arrow { width: 20px; height: 20px; }
+
+/* ─────────────────────────────────────────────
+   모션 (소개 페이지 전용: 사용자 요청으로 200ms 제한 대신 연출용 모션 허용. 업무 앱은 200ms 이하 유지)
+   동작 줄이기 설정·인쇄에서는 모두 꺼지고 완성 상태로 보인다
+   ───────────────────────────────────────────── */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* 히어로 문구 등장 */
+  .hero .badge { animation: up 500ms ease backwards; }
+  h1 .line { animation: up 700ms cubic-bezier(.2, .7, .2, 1) 80ms backwards; }
+  h1 .line + .line { animation-delay: 200ms; }
+  h1 .mark::after { animation: draw 600ms cubic-bezier(.2, .7, .2, 1) 900ms backwards; }
+  .hero .lead { animation: up 600ms ease 340ms backwards; }
+  .hero .cta { animation: up 600ms ease 440ms backwards; }
+  .hero .hint { animation: up 600ms ease 520ms backwards; }
+  .stage { animation: up 700ms ease 600ms backwards; }
+
+  /* 보정 보드: 원점수 자리(대각선) → 보정 순위로 이동, 10초 반복.
+     JS가 .live를 붙였을 때만 (멈춤 버튼 없이 계속 움직이지 않게). 멈추면 완성 상태로 보인다 */
+  .stage.live #mg-toggle { display: inline-flex; }
+  .stage.live:not(.paused) .dt { animation: mg-dot 10s cubic-bezier(.5, 0, .2, 1) var(--d) infinite backwards; }
+  .stage.live:not(.paused) .st { animation: mg-stem 10s cubic-bezier(.5, 0, .2, 1) var(--d) infinite backwards; }
+  .stage.live:not(.paused) .z { animation: mg-zone 10s ease infinite backwards; }
+  .stage.live:not(.paused) .cap-a { animation: mg-cap-a 10s ease infinite backwards; }
+  .stage.live:not(.paused) .cap-b { animation: mg-cap-b 10s ease infinite backwards; }
+  .stage.live:not(.paused) .stage-counts li { animation: mg-count 10s cubic-bezier(.2, .9, .3, 1.2) infinite backwards; }
+  .stage.live:not(.paused) .stage-counts li:nth-child(2) { animation-delay: .25s; } .stage.live:not(.paused) .stage-counts li:nth-child(3) { animation-delay: .5s; }
+  .stage.offscreen :is(.dt, .st, .z, .cap-a, .cap-b, li) { animation-play-state: paused !important; }
+
+  /* 스크롤 등장: JS가 화면 아래 섹션에만 .reveal을 붙임 (JS가 없으면 항상 보임) */
+  .reveal { opacity: 0; transform: translateY(28px); transition: opacity 600ms ease, transform 600ms cubic-bezier(.2, .7, .2, 1); }
+  .reveal.in { opacity: 1; transform: none; }
+  .reveal.in :is(.pains li, .nums > div, .steps li, .safes li, .qa details) { animation: pop 600ms cubic-bezier(.2, .8, .3, 1.15) 120ms backwards; }
+  .reveal.in :is(.pains li, .nums > div, .steps li, .safes li, .qa details):nth-child(2) { animation-delay: 240ms; }
+  .reveal.in :is(.pains li, .nums > div, .steps li, .safes li, .qa details):nth-child(3) { animation-delay: 360ms; }
+  .reveal.in :is(.pains li, .nums > div, .steps li, .safes li, .qa details):nth-child(n+4) { animation-delay: 480ms; }
+  .reveal.in .nums dd:not(.note) { animation: up 700ms ease 500ms backwards; }
+  .reveal.in .step-ic, .reveal.in .safes .i { animation: spin-in 700ms cubic-bezier(.2, .8, .3, 1.3) 500ms backwards; }
+
+  .panel:not([hidden]) { animation: up 450ms cubic-bezier(.2, .7, .2, 1); }
+  .panel:not([hidden]) img { animation: zoom-in 600ms cubic-bezier(.2, .7, .2, 1); }
+  .qa details[open] p { animation: up 300ms ease; }
+
+  /* ── 호버·누름 ── 이동하는 요소는 아래쪽에 투명 영역(::after/::before)을 붙여 가장자리 떨림을 막는다 */
+  .btn { position: relative; transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, box-shadow 320ms cubic-bezier(.2, .7, .2, 1), transform 200ms cubic-bezier(.2, .8, .3, 1.3); }
+  .btn .i.arrow { transition: transform 250ms cubic-bezier(.2, .8, .3, 1.4); }
+  .tabs button, .gnb nav a, .qa summary, .foot nav a { transition: background-color 200ms ease, color 200ms ease, transform 200ms cubic-bezier(.2, .8, .3, 1.3); }
+  .brand img { transition: transform 350ms cubic-bezier(.2, .8, .3, 1.5); }
+  .qa summary::after { transition: transform 250ms ease; }
+  .qa summary::before { display: inline-block; transition: transform 250ms cubic-bezier(.2, .8, .3, 1.5); }
+  .gnb nav a { position: relative; }
+  .gnb nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; border-radius: 1px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 250ms ease; }
+  .gnb nav a:focus-visible::after { transform: scaleX(1); }
+  .pains li, .nums > div, .steps li, .safes li { transition: transform 280ms cubic-bezier(.2, .8, .3, 1.3), box-shadow 280ms ease, background-color 280ms ease; }
+  .steps .step-ic, .safes .i, .nums dd { transition: transform 350ms cubic-bezier(.2, .8, .3, 1.5), background-color 250ms ease, color 250ms ease; }
+  .panel img { transition: transform 450ms cubic-bezier(.2, .7, .2, 1), box-shadow 450ms ease; }
+  .stage-counts li { transition: box-shadow 250ms ease; }
+  .mg-board .dt { transition: r 150ms ease; }
+
+  @media (hover: hover) {
+    .btn:hover { transform: translateY(-3px); }
+    .btn::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 4px; }
+    .btn.primary:hover { background: var(--accent); box-shadow: inset 1200px 0 0 var(--accent-hover), 0 8px 18px rgba(43, 98, 217, .22); } /* 어두운 색이 왼쪽에서 차오름 */
+    .banner .btn.primary:hover { background: #fff; box-shadow: inset 1200px 0 0 var(--accent-weak), 0 8px 18px rgba(0, 0, 0, .22); }
+    .btn:hover .i.arrow { transform: translateX(5px); }
+    .tabs button:hover { transform: translateY(-2px); }
+    .tabs button { position: relative; } .tabs button::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 3px; }
+    .gnb nav a:hover::after { transform: scaleX(1); }
+    .brand:hover img { transform: rotate(-10deg) scale(1.1); }
+    .foot nav a:hover { transform: translateY(-2px); }
+    .foot nav a { display: inline-block; }
+    .pains li, .nums > div, .steps li, .safes li { position: relative; }
+    .nums > div::before, .steps li::before, .safes li::before, .pains li::before { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 9px; }
+    .pains li:hover, .nums > div:hover, .steps li:hover, .safes li:hover { transform: translateY(-8px); box-shadow: 0 12px 24px rgba(23, 32, 51, .09); }
+    .pains li:hover { background: var(--accent-weak); }
+    .pains li:hover::after { border-top-color: var(--accent-weak); }
+    .nums > div:hover dd:not(.note) { transform: scale(1.08); }
+    .steps li:hover .step-ic { transform: rotate(-8deg) scale(1.14); background: var(--accent); color: #fff; }
+    .safes li:hover { background: var(--accent-weak); }
+    .safes li:hover .i { transform: scale(1.3) rotate(-8deg); }
+    .qa summary:hover { color: var(--accent-ink); }
+    .qa summary:hover::before { transform: scale(1.35) rotate(-10deg); }
+    .qa details:hover { box-shadow: 0 6px 16px rgba(23, 32, 51, .07); }
+    .panel:hover img { transform: scale(1.025); box-shadow: 0 10px 24px rgba(23, 32, 51, .12); }
+    .stage-counts li:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+    .mg-board .dt:hover { r: 9px; }
+  }
+  .btn:active, .tabs button:active { transform: translateY(1px); }
+  /* 마우스: 떠 있는 위치에서 누른다 (눌리며 내려가면 위쪽 가장자리 클릭이 사라짐) */
+  @media (hover: hover) {
+    .btn:hover:active { transform: translateY(-3px); filter: brightness(.92); }
+    .tabs button:hover:active { transform: translateY(-2px); filter: brightness(.92); }
+  }
+}
+@keyframes up { from { opacity: 0; transform: translateY(20px); } }
+@keyframes draw { from { transform: scaleX(0); } }
+@keyframes pop { from { opacity: 0; transform: translateY(32px) scale(.92); } }
+@keyframes spin-in { from { opacity: 0; transform: rotate(-40deg) scale(.3); } }
+@keyframes zoom-in { from { transform: scale(.96); } }
+@keyframes mg-dot { 0% { opacity: 0; transform: translateY(var(--dy)) scale(.2); } 7% { opacity: 1; transform: translateY(var(--dy)) scale(1); } 26% { transform: translateY(var(--dy)); } 44%, 91% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: none; } }
+@keyframes mg-stem { 0%, 26% { opacity: 1; transform: scaleY(0); } 44%, 91% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: none; } }
+@keyframes mg-zone { 0%, 30% { opacity: .15; } 46%, 92% { opacity: 1; } 100% { opacity: .15; } }
+@keyframes mg-cap-a { 0% { opacity: 0; transform: translateY(8px); } 5%, 28% { opacity: 1; transform: none; } 33%, 100% { opacity: 0; transform: translateY(-8px); } }
+@keyframes mg-cap-b { 0%, 31% { opacity: 0; transform: translateY(8px); } 37%, 93% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
+@keyframes mg-count { 0%, 40% { opacity: 0; transform: scale(.9); } 48%, 91% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; transform: scale(.9); } }
 
 /* 섹션 공통 */
 section h2 { font-size: clamp(24px, 2.8vw, 36px); line-height: 1.3; letter-spacing: -0.035em; font-weight: 800; }
@@ -174,7 +294,12 @@ section h2 { font-size: clamp(24px, 2.8vw, 36px); line-height: 1.3; letter-spaci
   .hero { padding-top: 48px; }
   .lead { font-size: 17px; }
   .cta .btn { flex: 1 1 100%; }
-  .hero-shot { margin-top: 40px; }
+  .stage { margin: 40px 0 48px; padding: 20px 16px 16px; }
+  .stage-body { grid-template-columns: 1fr; gap: 12px; }
+  .stage-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stage-counts li { padding: 12px 10px; } .stage-counts span { font-size: 12px; } .stage-counts b { font-size: 26px; }
+  .stage-cap { font-size: 17px; } .stage-head { flex-wrap: wrap; gap: 10px; }
+  .mg-board .ax, .mg-board .edge-t { font-size: 22px; }
   .pain, .features, .effect, .flow, .safe, .faq { padding: 64px 0; }
   .pains, .nums, .steps, .safes { grid-template-columns: 1fr; }
   .tabs { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; margin-left: -20px; margin-right: -20px; padding: 0 20px 4px; scrollbar-width: none; }
