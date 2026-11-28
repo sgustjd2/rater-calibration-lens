@@ -59,7 +59,7 @@ a { color: var(--accent-ink); }
 .badge:empty { display: none; }
 .lnb-foot { margin-top: auto; padding: 16px 24px; color: var(--ink-3); font-size: 13px; line-height: 1.6; }
 
-.content { grid-area: main; overflow-y: auto; padding: 24px 32px 48px; outline: none; }
+.content { grid-area: main; position: relative; overflow-y: auto; padding: 24px 32px 48px; outline: none; }
 .statusbar { grid-area: bar; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--card); border-top: 1px solid var(--line); color: var(--ink-3); font-size: 13px; white-space: nowrap; overflow: hidden; }
 .statusbar b { color: var(--ink-1); font-weight: 500; }
 .statusbar .sep { width: 1px; height: 12px; background: var(--line-2); }
@@ -125,7 +125,7 @@ input::placeholder { color: #6b7684; }
 .stack { min-width: 0; }
 
 /* ── 표 ── */
-.table-wrap { overflow: auto; }
+.table-wrap { position: relative; overflow: auto; } /* position: 안의 숨김 글자(.sr-only)가 문서를 늘리지 않게 */
 .tbl { border-collapse: collapse; width: 100%; }
 .tbl th, .tbl td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: middle; }
 .tbl thead th { position: sticky; top: 0; z-index: 1; height: 40px; background: var(--card); color: var(--ink-3); font-size: 13px; font-weight: 500; border-bottom-color: var(--line); }
