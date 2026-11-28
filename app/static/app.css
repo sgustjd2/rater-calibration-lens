@@ -82,7 +82,6 @@ a { color: var(--accent-ink); }
 .btn:hover { background: var(--fill-hover); }
 .page-actions .btn:not(.primary) { background: var(--card); } .page-actions .btn:not(.primary):hover { background: var(--soft); } /* 회색 바탕 위에서는 흰 버튼 */
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.btn:active:not(:disabled), .decide button:active:not(:disabled), .presets button:active:not(:disabled) { transform: translateY(1px); } /* 눌림 피드백 */
 .btn.primary:hover { background: var(--accent-hover); }
 .btn.ghost { background: transparent; color: var(--ink-2); } .btn.ghost:hover { background: var(--fill); }
 .btn.sm { height: 32px; padding: 0 10px; font-size: 13px; }
@@ -287,6 +286,7 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border-radius: 4px; bord
 .muted { color: var(--ink-3); }
 
 .detail { position: sticky; top: 0; }
+.md > .card + .card { margin-top: 0; } /* 목록 옆 상세는 위 여백 없이 나란히 (좁은 화면 서랍도 머리 바로 아래) */
 .d-head { display: flex; align-items: center; gap: 14px; padding: 22px 24px 8px; background: var(--card); }
 .d-name { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
 .d-sub { color: var(--ink-3); font-size: 13px; }
@@ -491,13 +491,49 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border-radius: 4px; bord
   .kpi-sub { display: none; }
   .presets { margin-left: 0; }
 }
+/* ── 모션: 상태 변화 피드백만, 200ms 이하. 동작 줄이기 설정이면 전부 끈다 ── */
 @media (prefers-reduced-motion: no-preference) {
-  .btn, .lnb a, .decide button, .presets button, .drop, .tbl.rows tbody tr { transition: background-color 120ms var(--ease), color 120ms var(--ease), box-shadow 120ms var(--ease); }
+  .btn, .lnb a, .decide button, .presets button, .drop, .tbl.rows tbody tr, .icon-btn, .rank-list li, .card-link {
+    transition: background-color 120ms var(--ease), color 120ms var(--ease), box-shadow 120ms var(--ease), transform 120ms var(--ease); }
   .meter span { transition: width 200ms var(--ease); }
   .lnb, .detail { transition: transform 200ms var(--ease), visibility 200ms; }
   .detail.open, .app.lnb-open .lnb { transition: transform 200ms var(--ease); } /* 열릴 때는 즉시 보이게 → 포커스 가능 */
   .toast { transition: opacity 160ms var(--ease), transform 160ms var(--ease); }
+
+  /* 버튼: 누르면 1px 눌리고, 올리면 아이콘이 방향대로 움직임 (버튼 자체를 옮기거나 줄이면 가장자리에서 클릭이 새어 나감) */
+  .btn:active:not(:disabled), .decide button:active:not(:disabled), .presets button:active:not(:disabled), .icon-btn:active { transform: translateY(1px); }
+  .btn .i, .lnb a .i { transition: transform 140ms var(--ease), color 120ms var(--ease); }
+  .btn:hover:not(:disabled) .i:has(use[href="#i-arrow"]) { transform: translateX(3px); }
+  .btn:hover:not(:disabled) .i:has(use[href="#i-download"]) { transform: translateY(2px); }
+
+  /* 메뉴: 올리면 아이콘이 밀리고, 현재 메뉴 표시 막대가 자라남 */
+  .lnb a { position: relative; }
+  .lnb a::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--accent); transform: scaleY(0); transition: transform 160ms var(--ease); }
+  .lnb a[aria-current="page"]::before { transform: scaleY(1); }
+  .lnb a:hover .i { transform: translateX(2px) scale(1.08); }
+
+  /* 화면 전환: 카드가 순서대로 올라옴 (fill-mode backwards: 끝난 뒤 transform이 남지 않게) */
+  .view:not([hidden]) > * { animation: rise 140ms var(--ease) backwards; }
+  .view:not([hidden]) > :nth-child(2) { animation-delay: 30ms; }
+  .view:not([hidden]) > :nth-child(n+3) { animation-delay: 60ms; }
+  .view:not([hidden]) > .md { animation-name: fade; } /* transform이 걸리면 안쪽 서랍(fixed)이 밀려 가로 스크롤이 생김 */
+  .status:not(:empty) { animation: rise 160ms var(--ease); }
+  .scrim:not([hidden]) { animation: fade 180ms var(--ease); }
+  .tech[open] > p, .view details[open] > :not(summary) { animation: rise 160ms var(--ease); }
+
+  /* 데이터: 막대는 기준선에서 자라고 보드 점은 나타남 */
+  .enter .lean span.up, .enter .mini-lean span.up { transform-origin: left; animation: grow-x 200ms var(--ease) backwards; }
+  .enter .lean span.down, .enter .mini-lean span.down { transform-origin: right; animation: grow-x 200ms var(--ease) backwards; }
+  .enter .hist .bar { transform-box: fill-box; transform-origin: bottom; animation: grow-y 200ms var(--ease) backwards; }
+  .enter .board circle, .enter .board .mv { animation: fade 200ms var(--ease) backwards; }
+  .board circle.in, .board circle.out { transform-box: fill-box; transform-origin: center; transition: transform 120ms var(--ease); }
+  .board circle.in:hover, .board circle.out:hover, .board circle.in:focus-visible, .board circle.out:focus-visible { transform: scale(1.35); }
+  .board .zone-link { transition: fill-opacity 120ms var(--ease); }
 }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
 @media print {
   .top, .lnb, .statusbar, .filters, .page-actions, .final-bar, .toast, .view:not([data-for="final"]) { display: none !important; }
   .app { display: block; height: auto; } .content { overflow: visible; padding: 0; } html, body { background: #fff; }

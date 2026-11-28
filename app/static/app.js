@@ -65,6 +65,11 @@ function keepFocus(fn, fallback) {
   const el = document.querySelector(`[data-fid="${CSS.escape(fid)}"]`) || fallback?.();
   el?.focus();
 }
+// 방금 누른 요소에만 짧은 확인 동작 (동작 줄이기 설정이면 생략)
+function pop(fid) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelector(`[data-fid="${CSS.escape(fid)}"]`)?.animate([{ transform: "scale(.9)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 180, easing: "ease-out" });
+}
 const reviewFallback = () => document.querySelector("#detail .decide button") || $("ck-all");
 function setStatus(msg, kind = "", list = []) {
   const el = $("status");
@@ -214,7 +219,7 @@ function go(view) {
   if (location.hash.slice(1) !== view) { location.hash = view; return; }
   route();
 }
-let firstRoute = true;
+let firstRoute = true, enterTimer;
 function route() {
   setStatus("");
   let view = location.hash.slice(1) || "load";
@@ -229,7 +234,9 @@ function route() {
   for (const a of document.querySelectorAll(".lnb a")) {
     if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
-  for (const sec of document.querySelectorAll(".view")) sec.hidden = sec.dataset.for !== view;
+  for (const sec of document.querySelectorAll(".view")) { sec.hidden = sec.dataset.for !== view; sec.classList.toggle("enter", !sec.hidden); }
+  clearTimeout(enterTimer); // 들어온 직후의 그리기만 애니메이션
+  enterTimer = setTimeout(() => document.querySelector(".view.enter")?.classList.remove("enter"), 400);
   $("page-title").textContent = v.title;
   $("crumb").textContent = `성과평가 › 평가 보정`;
   document.title = `${v.title} · Rater Calibration Lens`;
@@ -651,7 +658,7 @@ function decideButtons(id, size = "") {
   const st = dec(id);
   const b = (val, label, cls, ic) => h("button", {
     type: "button", class: cls, "aria-pressed": String(st.include === val), "data-fid": `dec:${size}:${id}:${cls}`, disabled: !!S.signed,
-    onclick: (ev) => { ev.stopPropagation(); setDecision(id, val); keepFocus(render, reviewFallback); },
+    onclick: (ev) => { ev.stopPropagation(); setDecision(id, val); keepFocus(render, reviewFallback); pop(`dec:${size}:${id}:${cls}`); },
   }, icon(ic), label);
   return h("div", { class: `decide${size ? " lg" : ""}`, role: "group", "aria-label": "면담 포함 여부" }, b(true, "포함", "inc", "check"), b(false, "제외", "exc", "x"));
 }
