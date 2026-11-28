@@ -17,7 +17,7 @@
 - `app/demo.py` 가상 데모 데이터 (기말 생성식, 고정 시드)
 - `app/main.py` FastAPI + 정적 파일 (요청 처리 본체는 `app/pybridge.py`, 브라우저 배포판과 공용)
 - `scripts/build_pages.py` GitHub Pages 정적 빌드 → `site/` (브라우저 Pyodide 실행, `app/static/pyapi.js`)
-- `app/static/` landing.html·landing.css(소개, `/`) · index.html·app.css·app.js(앱, `/app`) · assets/(실제 화면 캡처) — 빌드 도구·UI·차트 라이브러리 추가 금지
+- `app/static/` landing.html·landing.css·story.js(소개, `/`) · index.html·app.css·app.js(앱, `/app`) · assets/(실제 화면 캡처) — 빌드 도구·UI·차트 라이브러리 추가 금지
 - `data/evidence.json` 기말 시뮬레이션 요약
 - `_reference/` 기말 제출 패키지. **읽기 전용** (권한으로 수정 차단)
 

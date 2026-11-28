@@ -10,7 +10,7 @@ spec.loader.exec_module(bp)
 
 def test_static_build(tmp_path):
     out = bp.build(tmp_path / "site", "https://example.github.io/repo/")
-    for f in ["index.html", "landing.css", "favicon.svg", ".nojekyll", "robots.txt", "sitemap.xml",
+    for f in ["index.html", "landing.css", "story.js", "favicon.svg", ".nojekyll", "robots.txt", "sitemap.xml",
               "app/index.html", "app/app.js", "app/pyapi.js", "app/py/__init__.py", "app/py/analysis.py",
               "app/py/pybridge.py", "app/py/demo.py", "api/template.csv", "api/demo.csv", "api/evidence.json", "assets/hero.webp"]:
         assert (out / f).exists(), f

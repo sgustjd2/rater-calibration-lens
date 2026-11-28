@@ -39,7 +39,7 @@ def build(out: Path = OUT, site_url: str = "") -> Path:
 
     # 소개 페이지: 절대 경로 → 상대 경로 (프로젝트 페이지는 /<저장소>/ 아래에 열림)
     landing = (STATIC / "landing.html").read_text(encoding="utf-8")
-    landing = _sub(landing, [('href="/app#', 'href="app/#'), ('href="/landing.css"', 'href="landing.css"'),
+    landing = _sub(landing, [('href="/app#', 'href="app/#'), ('href="/landing.css"', 'href="landing.css"'), ('src="/story.js"', 'src="story.js"'),
                              ('"/assets/', '"assets/'), ('href="/favicon.svg"', 'href="favicon.svg"'),
                              ('src="/favicon.svg"', 'src="favicon.svg"'), ('href="/api/', 'href="api/'), ('href="/"', 'href="./"')])
     if site_url:
@@ -47,6 +47,7 @@ def build(out: Path = OUT, site_url: str = "") -> Path:
         landing = landing.replace("</title>", f'</title>\n<link rel="canonical" href="{site_url}">', 1)
     (out / "index.html").write_text(landing, encoding="utf-8")
     shutil.copy(STATIC / "landing.css", out / "landing.css")
+    shutil.copy(STATIC / "story.js", out / "story.js")
     shutil.copy(STATIC / "favicon.svg", out / "favicon.svg")
     shutil.copytree(STATIC / "assets", out / "assets")
 
