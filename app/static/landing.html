@@ -67,27 +67,15 @@
 </header>
 
 <main id="main">
-  <!-- 히어로: 가운데 카피 + 아래 큰 제품 화면 (국내 B2B SaaS 관용 구성) -->
+  <!-- 히어로: 화면을 채우는 둥근 카드 안에 보정 보드 모션, 아래에 펼쳐진 큰 문구 -->
   <section class="hero">
-    <div class="wrap hero-copy">
-      <p class="badge">HR 평가 캘리브레이션</p>
-      <h1><span class="line">평가자마다 다른 점수 습관,</span> <span class="line">면담 명단에서 <span class="mark">걸러내세요</span></span></h1>
-      <p class="lead">팀장별 점수 차이를 보정해 성과개선 면담 대상이 누가 바뀌는지 회의 전에 보여드려요.</p>
-      <div class="cta">
-        <a class="btn primary lg" href="/app#summary">데모 체험하기<svg class="i arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        <a class="btn lg" href="/app#load">평가 파일로 시작</a>
+    <div class="hero-card" id="stage">
+      <div class="stage-head">
+        <p class="stage-cap"><span class="cap-a" aria-hidden="true">원점수 순위로 줄을 세우면</span><span class="cap-b">평가자 성향을 보정하면 이렇게 바뀌어요</span></p>
+        <button type="button" class="btn sm" id="mg-toggle">모션 멈추기</button>
       </div>
-      <p class="hint">가상 조직 500명 데이터로 바로 열려요. 가입 없이 쓸 수 있어요.</p>
-    </div>
-    <!-- 히어로 모션 그래픽: 데모 500명의 실제 분석 결과 (원점수 순위 → 보정 순위) -->
-    <div class="wrap">
-      <div class="stage" id="stage">
-        <div class="stage-head">
-          <p class="stage-cap"><span class="cap-a" aria-hidden="true">원점수 순위로 줄을 세우면</span><span class="cap-b">평가자 성향을 보정하면 이렇게 바뀌어요</span></p>
-          <button type="button" class="btn sm" id="mg-toggle">모션 멈추기</button>
-        </div>
-        <div class="stage-body">
-          <svg class="mg-board" viewBox="0 0 640 420" role="img" aria-labelledby="mg-desc">
+      <div class="stage-body">
+        <svg class="mg-board" viewBox="0 0 640 420" role="img" aria-labelledby="mg-desc">
 <rect class="z both" x="52" y="14" width="287.0" height="178.0"/>
 <rect class="z in" x="339.0" y="14" width="287.0" height="178.0"/>
 <rect class="z out" x="52" y="192.0" width="287.0" height="178.0"/>
@@ -101,36 +89,115 @@
 <text class="ax" x="339.0" y="402" text-anchor="middle">원점수 순위 → (1위 = 최하위)</text>
 <text class="ax" x="18" y="192.0" text-anchor="middle" transform="rotate(-90 18 192.0)">← 보정 순위</text>
 </svg>
-          <p class="sr-only" id="mg-desc">가상 조직 500명 중 면담 가능 인원 100명 기준. 보정하면 80명은 그대로 포함되고, 20명이 새로 포함되며, 20명이 제외됩니다.</p>
-          <ul class="stage-counts">
+        <p class="sr-only" id="mg-desc">가상 조직 500명 중 면담 가능 인원 100명 기준. 보정하면 80명은 그대로 포함되고, 20명이 새로 포함되며, 20명이 제외됩니다.</p>
+        <ul class="stage-counts">
             <li class="c-both"><span>그대로 포함</span><b>80<small>명</small></b></li>
             <li class="c-in"><span>보정 후 새로 포함</span><b>20<small>명</small></b></li>
             <li class="c-out"><span>보정 후 제외</span><b>20<small>명</small></b></li>
           </ul>
+      </div>
+      <h1><span class="line">평가자마다 다른 <br class="m">점수 습관,</span> <span class="line">면담 명단에서</span> <span class="line mark">걸러내세요</span></h1>
+      <p class="stage-note">가상 조직 500명 데모의 분석 결과 · 면담 가능 인원 100명 · 부서·직급·근속 반영</p>
+    </div>
+  </section>
+
+  <section class="intro">
+    <div class="wrap center">
+      <p class="intro-text">팀장별 점수 차이를 보정해<br>성과개선 면담 대상이 누가 바뀌는지<br>회의 전에 보여드려요</p>
+      <div class="cta">
+        <a class="btn primary lg" href="/app#summary">데모 체험하기<svg class="i arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn lg" href="/app#load">평가 파일로 시작</a>
+      </div>
+      <p class="hint">가상 조직 500명 데이터로 바로 열려요. 가입 없이 쓸 수 있어요.</p>
+    </div>
+  </section>
+
+  <!-- 기능: 왼쪽 글을 내려가면 오른쪽 화면이 따라 바뀐다 -->
+  <section class="tour" id="features" aria-labelledby="ft-title">
+    <div class="wrap">
+      <h2 id="ft-title">면담 명단을 정하는 일,<br>근거가 보이게</h2>
+      <div class="tour-grid">
+        <ol class="tour-list">
+        <li class="tour-item" data-i="0">
+          <p class="tour-tag">보정 보드</p>
+          <h3>누가 들어오고 누가 빠지는지 한 장으로</h3>
+          <p>원점수 순위와 보정 순위를 겹쳐 면담 경계 안팎의 이동을 보여줘요. 칸을 누르면 그 사람들만 검토할 수 있어요.</p>
+          <img src="/assets/feat-board.webp" width="689" height="507" loading="lazy" alt="보정 보드: 그대로 포함, 보정 후 새로 포함, 보정 후 제외로 나뉜 네 칸">
+        </li>
+        <li class="tour-item" data-i="1">
+          <p class="tour-tag">평가자 성향</p>
+          <h3>후하게, 박하게 주는 평가자가 보여요</h3>
+          <p>평가자별 점수 분포와 추정 오차 범위로 기준 확인이 필요한 평가자를 골라요.</p>
+          <img src="/assets/feat-raters.webp" width="1136" height="640" loading="lazy" alt="평가자별 성향 막대와 추정 오차 범위">
+        </li>
+        <li class="tour-item" data-i="2">
+          <p class="tour-tag">검토와 사유</p>
+          <h3>바뀐 사람만 확인하고 사유를 남겨요</h3>
+          <p>세 보정 방식이 같은 결론인지 표시해 먼저 볼 사람을 정하고, 포함·제외와 사유를 기록해요.</p>
+          <img src="/assets/feat-review.webp" width="1136" height="620" loading="lazy" alt="면담 대상 검토 목록과 직원 상세 패널">
+        </li>
+        <li class="tour-item" data-i="3">
+          <p class="tour-tag">조직 영향</p>
+          <h3>특정 조직에 쏠리는지 확인해요</h3>
+          <p>부서·직급·근속별 선정률을 보정 전후로 비교해요. 차이만으로 차별을 단정하지는 않아요.</p>
+          <img src="/assets/feat-impact.webp" width="1136" height="550" loading="lazy" alt="그룹별 원점수와 보정 선정률 비교">
+        </li>
+        <li class="tour-item" data-i="4">
+          <p class="tour-tag">면담 운영</p>
+          <h3>HRBP와 주차에 나눠 내보내요</h3>
+          <p>인원과 기간을 넣으면 1인 주당 면담 건수를 계산하고, 확정한 명단을 엑셀로 내려받아요.</p>
+          <img src="/assets/feat-final.webp" width="1136" height="156" loading="lazy" alt="면담 운영 계획: HRBP 수와 기간, 1인 주당 건수">
+        </li>
+        </ol>
+        <div class="tour-stage" aria-hidden="true">
+          <img class="on" src="/assets/feat-board.webp" width="689" height="507" loading="lazy" alt="">
+          <img src="/assets/feat-raters.webp" width="1136" height="640" loading="lazy" alt="">
+          <img src="/assets/feat-review.webp" width="1136" height="620" loading="lazy" alt="">
+          <img src="/assets/feat-impact.webp" width="1136" height="550" loading="lazy" alt="">
+          <img src="/assets/feat-final.webp" width="1136" height="156" loading="lazy" alt="">
         </div>
-        <p class="stage-note">가상 조직 500명 데모의 분석 결과 · 면담 가능 인원 100명 · 부서·직급·근속 반영</p>
       </div>
     </div>
   </section>
 
-  <!-- 문제 공감 -->
-  <section class="pain" aria-labelledby="pain-title">
-    <div class="wrap">
-      <h2 id="pain-title" class="center">평가 시즌마다 이런 고민 있으셨죠?</h2>
-      <ul class="pains">
-        <li><p>"이 팀장님은 원래 점수를 박하게 주시는데, 하위 20%에 우리 팀만 몰렸어요"</p></li>
-        <li><p>"팀장별 평균은 엑셀로 비교했는데, 부서·직급 차이까지는 못 걸러요"</p></li>
-        <li><p>"명단을 바꿨는데 왜 바꿨는지 나중에 설명할 근거가 없어요"</p></li>
-      </ul>
-      <p class="pain-answer">Rater Calibration Lens는 <b>평가자 효과만 따로 추정</b>해서 명단이 어떻게 달라지는지 보여주고, <b>결정과 사유를 기록</b>으로 남겨요.</p>
+  <!-- 옆으로 넘기는 카드: 고민과 해답 -->
+  <section class="cases" id="cases" aria-labelledby="cs-title">
+    <div class="wrap cases-head">
+      <h2 id="cs-title">평가 시즌의 고민마다<br>보여드리는 것도 다르게</h2>
+      <div class="cases-nav">
+        <button type="button" class="btn sm" data-move="-1" aria-controls="case-list">이전</button>
+        <button type="button" class="btn sm" data-move="1" aria-controls="case-list">다음</button>
+      </div>
     </div>
+    <ul class="case-list" id="case-list" tabindex="0" aria-label="고민과 해답 카드">
+          <li class="case blue">
+            <div class="case-art"><b>23명</b><span>교육용 자료 500명, 하위 20% 100명 중 바뀐 인원</span></div>
+            <p class="case-q">"우리 팀만 면담 대상에 몰렸어요"</p>
+            <h3>평가자 성향을 걷어낸 명단을 함께 놓고 봐요</h3>
+          </li>
+          <li class="case navy">
+            <div class="case-art"><b>3개</b><span>함께 비교하는 보정 방식</span></div>
+            <p class="case-q">"팀장별 평균만으로는 부족해요"</p>
+            <h3>부서·직급·근속까지 고려한 모형으로 추정해요</h3>
+          </li>
+          <li class="case amber">
+            <div class="case-art"><b>40명</b><span>데모에서 다시 확인할 사람</span></div>
+            <p class="case-q">"전원을 다시 볼 시간은 없어요"</p>
+            <h3>명단이 바뀌는 사람만 골라 보여줘요</h3>
+          </li>
+          <li class="case grey">
+            <div class="case-art"><b>전→후</b><span>결정·사유·점수 변경 이력</span></div>
+            <p class="case-q">"왜 바꿨는지 설명해야 해요"</p>
+            <h3>결정과 사유를 남기고 확정 뒤에는 잠가요</h3>
+          </li>
+    </ul>
   </section>
 
   <!-- 18초 모션 스토리 (story.js). JS가 없으면 글 설명만 보인다 -->
   <section class="story-sec" id="story-sec" aria-labelledby="story-title">
     <div class="wrap">
-      <h2 id="story-title" class="center">18초로 보는 보정 과정</h2>
-      <p class="sub center">가상 조직 500명 데모 결과로 만든 애니메이션이에요</p>
+      <h2 id="story-title">18초면<br>보정이 이해돼요</h2>
+      <p class="sub">가상 조직 500명 데모 결과로 만든 애니메이션이에요</p>
       <div class="story" id="story">
         <div class="story-stage">
           <div class="story-caption" aria-hidden="true"><b class="story-title"></b><span class="story-sub"></span></div>
@@ -155,71 +222,22 @@
     </div>
   </section>
 
-  <!-- 기능: 탭으로 화면 전환 -->
-  <section class="features" id="features" aria-labelledby="ft-title">
-    <div class="wrap">
-      <h2 id="ft-title" class="center">회의에서 바로 꺼내 보는 화면</h2>
-      <p class="sub center">탭을 눌러 실제 화면을 확인해 보세요</p>
-      <div class="tabs" role="tablist" aria-label="주요 기능">
-        <button role="tab" id="t-board" aria-controls="p-board" aria-selected="true">보정 보드</button>
-        <button role="tab" id="t-raters" aria-controls="p-raters" aria-selected="false" tabindex="-1">평가자 성향</button>
-        <button role="tab" id="t-review" aria-controls="p-review" aria-selected="false" tabindex="-1">검토·사유</button>
-        <button role="tab" id="t-impact" aria-controls="p-impact" aria-selected="false" tabindex="-1">조직 영향</button>
-        <button role="tab" id="t-ops" aria-controls="p-ops" aria-selected="false" tabindex="-1">면담 운영</button>
-      </div>
-      <div class="panel" role="tabpanel" tabindex="0" id="p-board" aria-labelledby="t-board">
-        <div class="panel-copy"><h3>누가 들어오고 누가 빠지는지 한 장으로</h3><p>원점수 순위와 보정 순위를 겹쳐 면담 경계 안팎의 이동을 보여줘요. 칸을 누르면 그 사람들만 검토할 수 있어요.</p></div>
-        <img src="/assets/feat-board.webp" width="689" height="507" alt="보정 보드: 그대로 포함, 보정 후 새로 포함, 보정 후 제외로 나뉜 네 칸">
-      </div>
-      <div class="panel" role="tabpanel" tabindex="0" id="p-raters" aria-labelledby="t-raters" hidden>
-        <div class="panel-copy"><h3>점수를 후하게, 박하게 주는 평가자</h3><p>평가자별 점수 분포와 추정 오차 범위로 기준 확인이 필요한 평가자를 골라요.</p></div>
-        <img src="/assets/feat-raters.webp" width="1136" height="640" loading="lazy" alt="평가자별 성향 막대와 추정 오차 범위, 기준 확인 권고 평가자 목록">
-      </div>
-      <div class="panel" role="tabpanel" tabindex="0" id="p-review" aria-labelledby="t-review" hidden>
-        <div class="panel-copy"><h3>바뀐 사람만 검토하고 사유를 남겨요</h3><p>세 보정 방식이 같은 결론인지 표시해 먼저 볼 사람을 정하고, 포함·제외와 사유를 기록해요.</p></div>
-        <img src="/assets/feat-review.webp" width="1136" height="620" loading="lazy" alt="면담 대상 검토 목록과 직원 상세 패널">
-      </div>
-      <div class="panel" role="tabpanel" tabindex="0" id="p-impact" aria-labelledby="t-impact" hidden>
-        <div class="panel-copy"><h3>부서·직급·근속별 선정률</h3><p>보정 전후로 특정 조직에 쏠리는지 확인해요. 차이만으로 차별을 단정하지는 않아요.</p></div>
-        <img src="/assets/feat-impact.webp" width="1136" height="550" loading="lazy" alt="그룹별 원점수와 보정 선정률 비교">
-      </div>
-      <div class="panel" role="tabpanel" tabindex="0" id="p-ops" aria-labelledby="t-ops" hidden>
-        <div class="panel-copy"><h3>HRBP와 주차에 나눠 내보내요</h3><p>인원과 기간을 넣으면 1인 주당 면담 건수를 계산하고, 확정한 명단을 엑셀로 내려받아요.</p></div>
-        <img src="/assets/feat-final.webp" width="1136" height="156" loading="lazy" alt="면담 운영 계획: HRBP 수와 기간, 1인 주당 건수">
-      </div>
-    </div>
-  </section>
-
-  <!-- 숫자로 보는 효과 -->
   <section class="effect" id="effect" aria-labelledby="ef-title">
     <div class="wrap">
-      <h2 id="ef-title" class="center">숫자로 보는 도입 효과</h2>
-      <p class="sub center">기말 분석 보고서의 교육용 자료·가상자료 결과예요</p>
+      <h2 id="ef-title">숫자로 확인한 효과</h2>
+      <p class="sub">기말 분석 보고서의 교육용 자료·가상자료 결과예요</p>
       <dl class="nums">
         <div><dt>하위 20% 명단에서 바뀐 인원</dt><dd>23<span>명</span></dd><dd class="note">100명 중 (교육용 자료 500명)</dd></div>
         <div><dt>면담 대상 오선정 변화</dt><dd>−2.04<span>%p</span></dd><dd class="note">가상자료 1,000회 반복<br>95% 구간 −2.21~−1.88</dd></div>
         <div><dt>원점수와 보정 순위 상관</dt><dd>0.936</dd><dd class="note">전체 순서는 거의 유지돼요</dd></div>
       </dl>
-      <p class="fine center">실제 조직에서 보정이 맞았는지는 아직 검증하지 않았어요.</p>
+      <p class="fine">실제 조직에서 보정이 맞았는지는 아직 검증하지 않았어요.</p>
     </div>
   </section>
 
-  <!-- 사용 흐름 -->
-  <section class="flow" aria-labelledby="flow-title">
-    <div class="wrap">
-      <h2 id="flow-title" class="center">이렇게 사용해요</h2>
-      <ol class="steps">
-        <li><span class="step-ic"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg></span><h3>평가 파일 올리기</h3><p>HRIS 엑셀을 그대로 올리면 사번·평가자 사번·부서 같은 한글 열 이름을 인식해요.</p></li>
-        <li><span class="step-ic"><svg class="i" aria-hidden="true"><use href="#i-compare"/></svg></span><h3>바뀐 사람 확인하기</h3><p>평가자 효과를 추정해 원점수 명단과 보정 명단에서 달라진 사람만 골라 보여줘요.</p></li>
-        <li><span class="step-ic"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><h3>명단 확정하기</h3><p>포함 여부와 사유를 남기고, 면담 가능 인원에 맞춰 확정한 뒤 엑셀로 내려받아요.</p></li>
-      </ol>
-    </div>
-  </section>
-
-  <!-- 안심 포인트 -->
   <section class="safe" aria-labelledby="sf-title">
     <div class="wrap">
-      <h2 id="sf-title" class="center">안심하고 쓰실 수 있어요</h2>
+      <h2 id="sf-title">안심하고<br>쓰실 수 있어요</h2>
       <ul class="safes">
         <li><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><b>자동 적용하지 않아요</b><span>보정 명단은 참고용이에요. 결정은 담당자가 하고 사유가 기록돼요.</span></li>
         <li><svg class="i" aria-hidden="true"><use href="#i-scale"/></svg><b>징계·보상 근거가 아니에요</b><span>면담은 업무상 어려움과 지원 필요를 확인하는 대화예요.</span></li>
@@ -243,31 +261,24 @@
       </div>
     </div>
   </section>
-
-  <!-- 하단 배너 -->
-  <section class="banner">
-    <div class="wrap">
-      <div class="banner-in">
-        <div><h2>이번 평가 시즌, 회의 전에 먼저 확인해 보세요</h2><p>가상 조직 500명 데이터로 바로 열려요</p></div>
-        <a class="btn primary lg" href="/app#summary">데모 체험하기<svg class="i arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      </div>
-    </div>
-  </section>
 </main>
 
 <footer class="foot">
   <div class="wrap">
     <div class="foot-top">
-      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24">Rater Calibration Lens</a>
-      <nav aria-label="참고 자료">
-        <a href="/app#evidence">분석 근거</a>
-        <a href="/api/template.csv">입력 양식 CSV</a>
-        <a href="/api/demo.csv">가상 데이터셋</a>
-        <a href="#faq">데이터 처리 방식</a>
+      <div class="foot-lead">
+        <p class="foot-slogan">이번 평가 시즌,<br>회의 전에 먼저 확인하세요</p>
+        <a class="btn primary lg" href="/app#summary">데모 체험하기<svg class="i arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <nav class="foot-cols" aria-label="바닥 메뉴">
+        <div><h2>제품</h2><a href="/app#summary">데모</a><a href="/app#load">평가 파일로 시작</a><a href="#features">기능</a></div>
+        <div><h2>자료</h2><a href="/app#evidence">분석 근거</a><a href="/api/template.csv">입력 양식 CSV</a><a href="/api/demo.csv">가상 데이터셋</a></div>
+        <div><h2>안내</h2><a href="#faq">데이터 처리 방식</a><a href="#effect">도입 효과</a><a href="/">처음으로</a></div>
       </nav>
     </div>
-    <p class="foot-info">국민대학교 AI기반 People Analytics 기말 프로젝트 PoC · 상용 서비스가 아니며 데모 데이터는 모두 가상이에요</p>
+    <p class="foot-info">Rater Calibration Lens · 국민대학교 AI기반 People Analytics 기말 프로젝트 PoC · 상용 서비스가 아니며 데모 데이터는 모두 가상이에요</p>
   </div>
+  <p class="foot-mark" aria-hidden="true">Calibration</p>
 </footer>
 
 <!-- 모바일 하단 고정 버튼 (국내 앱 관용 패턴) -->
@@ -285,13 +296,13 @@
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
 </svg>
 <script>
-// 스크롤 등장: 처음에 화면 밖에 있는 섹션만 한 번 올라오게
+// 스크롤 등장: 처음에 화면 밖에 있는 구역만 한 번 올라오게
 (() => {
   if (!window.IntersectionObserver || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const io = new IntersectionObserver((es) => {
     for (const e of es) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
-  }, { rootMargin: "0px 0px -10% 0px" });
-  for (const el of document.querySelectorAll("main section:not(.hero) > .wrap")) {
+  }, { rootMargin: "0px 0px -8% 0px" });
+  for (const el of document.querySelectorAll(".intro > .wrap, .effect > .wrap, .safe > .wrap, .faq > .wrap, .story-sec > .wrap, .cases-head, .case-list")) {
     if (el.getBoundingClientRect().top < innerHeight) continue;
     el.classList.add("reveal"); io.observe(el);
     el.addEventListener("focusin", () => el.classList.add("in")); // 키보드로 먼저 닿으면 바로 보이게
@@ -305,7 +316,27 @@
     btn.textContent = off ? "모션 다시 재생" : "모션 멈추기";
   });
   stage.classList.add("live");
-  if (window.IntersectionObserver) new IntersectionObserver((es) => stage.classList.toggle("offscreen", !es[0].isIntersecting)).observe(stage);
+  if (window.IntersectionObserver) new IntersectionObserver((es) => stage.classList.toggle("offscreen", !es[es.length - 1].isIntersecting)).observe(stage);
+})();
+// 기능 구간: 화면 가운데에 온 글에 맞춰 오른쪽 화면을 바꾼다 (JS가 없거나 좁은 화면이면 글마다 그림)
+(() => {
+  if (!window.IntersectionObserver) return;
+  const tour = document.querySelector(".tour"), items = [...tour.querySelectorAll(".tour-item")], shots = [...tour.querySelectorAll(".tour-stage img")];
+  const show = (i) => { items.forEach((x, j) => x.classList.toggle("is-on", j === i)); shots.forEach((x, j) => x.classList.toggle("on", j === i)); };
+  const dist = (x) => { const r = x.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - innerHeight / 2); };
+  const pick = () => show(items.reduce((best, x, i) => (dist(x) < dist(items[best]) ? i : best), 0));
+  // 글이 가운데 선을 넘나들 때마다 다시 고른다 (임계값을 촘촘히)
+  const io = new IntersectionObserver(pick, { rootMargin: "-50% 0px -50% 0px", threshold: 0 });
+  const near = new IntersectionObserver(pick, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+  tour.classList.add("live"); show(0); items.forEach((x) => { io.observe(x); near.observe(x); });
+})();
+// 가로 카드: 이전·다음
+(() => {
+  const list = document.getElementById("case-list");
+  for (const b of document.querySelectorAll("[data-move]")) b.addEventListener("click", () => {
+    const step = list.querySelector(".case").getBoundingClientRect().width + 20;
+    list.scrollBy({ left: Number(b.dataset.move) * step, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
 })();
 // 상단 메뉴: 지금 보는 구역 표시
 (() => {
@@ -315,28 +346,6 @@
     for (const e of es) { const a = links.get(e.target.id); if (e.isIntersecting) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); }
   }, { rootMargin: "-45% 0px -50% 0px" });
   for (const id of links.keys()) { const t = document.getElementById(id); if (t) io.observe(t); }
-})();
-// 기능 탭: WAI-ARIA 탭 패턴 (화살표·Home·End)
-(() => {
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
-  const show = (t, focus) => {
-    for (const x of tabs) {
-      const on = x === t;
-      x.setAttribute("aria-selected", String(on));
-      x.tabIndex = on ? 0 : -1;
-      document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
-    }
-    if (focus) t.focus();
-  };
-  tabs.forEach((t, i) => {
-    t.addEventListener("click", () => show(t));
-    t.addEventListener("keydown", (e) => {
-      const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-      if (n === undefined) return;
-      e.preventDefault();
-      show(tabs[(n + tabs.length) % tabs.length], true);
-    });
-  });
 })();
 </script>
 </body>
