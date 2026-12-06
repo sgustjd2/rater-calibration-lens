@@ -46,4 +46,7 @@ def generate(n: int = 500, rater_sd: float = 0.2, seed: int = 20261119) -> tuple
     rater_name = dict(zip(raters, _names(nrng, N_RATERS)))
     df["employee_name"] = _names(nrng, n)
     df["rater_name"] = df["rater_id"].map(rater_name)
+    # 직전 성과 지표(배정 진단용): 현재 평가자와 무관, 별도 난수열이라 기존 점수는 그대로
+    prng = np.random.default_rng(seed + 2)
+    df["prior_score"] = np.round(np.clip(SCORE_MEAN + PERF_BETA * perf_z + prng.normal(0, ERROR_SD, n), 1, 5), 2)
     return df, {k: float(v) for k, v in effects.items()}

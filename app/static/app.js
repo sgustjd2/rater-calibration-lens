@@ -6,7 +6,7 @@ const S = {
   data: null, source: "", model: "baseline", k: 0, view: "load",
   decisions: new Map(), // 사번 → { include: true|false|null, reason }
   f: { kind: "", dept: "", rater: "", state: "", q: "" },
-  sel: null, checked: new Set(), evidence: null, evN: 500, dirty: false,
+  sel: null, checked: new Set(), evidence: null, evN: 500, assign: "unknown", dirty: false,
   edits: new Map(), sq: "", // 점수 수정: 사번 → 처음 점수
   log: [], snap: {}, signed: null, // 검토 이력 · 사유 입력 전 값 · 명단 확정 시각
   impactDim: "department", ops: { hrbp: 2, weeks: 4 }, // 운영 기본값: prd 2-1 가상 조직 (HRBP 2명 · 4주)
@@ -141,7 +141,7 @@ async function load(promise, label, target = "summary", keep = false) {
 }
 
 // 점수를 고치면 같은 입력 열로 다시 분석한다 (서버 메모리에서만 처리)
-const INPUT_COLS = ["employee_id", "employee_name", "rater_id", "rater_name", "department", "job_level", "tenure_years", "goal_difficulty", "rating_score"];
+const INPUT_COLS = ["employee_id", "employee_name", "rater_id", "rater_name", "department", "job_level", "tenure_years", "goal_difficulty", "prior_score", "rating_score"];
 let reTimer;
 function reanalyze() {
   clearTimeout(reTimer);
@@ -337,28 +337,44 @@ async function ensureEvidence() {
 const nearest = (arr, v) => arr.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
 const pp = (x) => `${signed(x * 100, 2)}%p`;
 
-// 적용 판단: 중간계획서에서 사전 지정한 규칙
-// 추정 평가자 SD에 가장 가까운 가상 조건(부분 비무작위 배정, 같은 보정 방식·규모·비율)의 Δ 판정을 따른다.
+// 적용 판단: 평가자 배정 방식에 맞는 가상 조건의 Δ 판정을 따른다.
+// 추정 평가자 SD가 두 가상 조건 사이면 둘 다 "개선"일 때만 참고 가능(더 나쁜 쪽을 근거로 표시).
+const bracket = (v) => (v < 0.075 ? [0] : v <= 0.15 ? [0.15] : v >= 0.35 ? [0.35] : [0.15, 0.35]);
 async function renderVerdict() {
   // 판정은 계획서대로 기본 통제모형·500명 조건에 고정. 선택한 보정 방식과 무관하다.
   const box = $("verdict"), m = S.data.models.find((x) => x.model === "baseline"), n = S.data.profile.n;
   const card = (kind, title, body, extra) => fill(box, h("div", { class: `verdict-in ${kind}` },
     h("div", { class: "v-title" }, icon(kind === "go" ? "check" : "info"), h("b", {}, title)), h("div", { class: "v-body" }, ...body), extra || null));
+  const link = () => h("a", { class: "v-link", href: "#evidence" }, "판정 규칙");
+  const HOLD = "일괄 보정 보류 · 원점수 명단 기준으로 검토";
+  $("assign").value = S.assign;
   if (!m || m.status === "failed") { card("hold", "적용 판단 보류", ["기본 통제모형(부서·직급·근속 반영)을 산출하지 못했습니다"]); return; }
   if (m.status === "boundary_zero") { card("hold", "보정하지 않음 · 원점수 명단 유지", ["기본 통제모형에서 평가자 성향이 0으로 추정되어 보정할 차이가 없습니다"]); return; }
+  const chk = S.data.assignment_check;
+  const chkText = !chk ? "" : chk.flag ? `직전 성과 지표가 평가자별로 뚜렷이 다릅니다(p ${chk.p < 0.001 ? "<.001" : "= " + chk.p.toFixed(3)}). 성과 관련 배정이 의심됩니다.`
+    : `직전 성과 지표는 평가자별로 뚜렷이 다르지 않습니다(p = ${chk.p.toFixed(2)}). 무작위 배정을 보장하지는 않습니다.`;
+  const diag = () => (chkText ? h("span", { class: "v-detail" }, `배정 진단: ${chkText}`) : null);
+  if (chk && chk.flag && S.assign === "random") { card("hold", HOLD, [h("span", {}, "무작위 배정으로 선택했지만 데이터는 그렇지 않아 보입니다. 배정 기록을 확인하기 전까지 보정을 명단에 반영하지 마세요."), diag()], link()); return; }
+  if (S.assign === "performance") { card("hold", HOLD, [h("span", {}, "성과 수준에 따라 평가자를 배정했다면 보정이 평가자 차이와 함께 실제 성과 차이를 지웁니다. 가상 실험(성과순 완전 배정)에서 선정오류가 36.9% → 76.7%였습니다. 보정 목록은 확인 대상 선정에도 쓰지 마세요."), diag()], link()); return; }
   if (!(await ensureEvidence())) { card("hold", "적용 판단 보류", [`분석 근거를 불러오지 못했습니다 · ${S.evidenceError}`]); return; }
   if (S.view !== "summary") return;
-  const sd = nearest([0, 0.15, 0.35], m.rater_sd), N = 500, cut = nearest([10, 20, 30], (S.k / n) * 100);
-  const r = S.evidence.rows.find((x) => x.n === N && x.rater_sd_true === sd && x.assignment === "partial_nonrandom" && x.model === m.model && x.cutoff_pct === cut);
-  if (!r) { card("hold", "적용 판단 보류", ["맞는 가상 조건이 없습니다"]); return; }
-  const go = r.classification === "개선";
+  const N = 500, cut = nearest([10, 20, 30], (S.k / n) * 100), a = S.assign === "random" ? "random" : "partial_nonrandom";
+  const found = bracket(m.rater_sd).map((sd) => S.evidence.rows.find((x) => x.n === N && x.rater_sd_true === sd && x.assignment === a && x.model === m.model && x.cutoff_pct === cut));
+  if (found.some((x) => !x)) { card("hold", "적용 판단 보류", ["맞는 가상 조건이 없습니다"]); return; }
+  const r = found.reduce((w, x) => (x.delta_mean > w.delta_mean ? x : w));
+  const go = found.every((x) => x.classification === "개선");
+  const where = a === "random" ? "평가자를 무작위·순환 배정한 조건" : "평가자 배정이 성과와 일부 얽힌 조건";
+  const diff = h("b", {}, `±${m.rater_sd.toFixed(2)}점`), size = `${Math.abs(r.delta_mean * 100).toFixed(1)}%p`;
+  const at = found.length > 1 ? `, 가까운 두 가상 조건 중 나쁜 쪽인 SD ${r.rater_sd_true} 값` : `, 가상 조건 SD ${r.rater_sd_true}`;
   // 첫 줄은 실무 언어, 근거 수치는 둘째 줄
   const plain = go
-    ? [`평가자에 따라 같은 조건 직원 점수가 보통 `, h("b", {}, `±${m.rater_sd.toFixed(2)}점`), ` 안팎 달라집니다. 이 정도 차이에서는 보정하면 면담 대상을 잘못 고르는 비율이 `, h("b", {}, `${Math.abs(r.delta_mean * 100).toFixed(1)}%p`), ` 줄었습니다 (가상 실험).`]
-    : [`평가자에 따른 점수 차이가 보통 `, h("b", {}, `±${m.rater_sd.toFixed(2)}점`), ` 안팎으로 작아, 보정해도 면담 대상 선정이 나아진다는 근거가 없습니다. 원점수 명단을 기준으로 바뀐 사람만 참고하세요.`];
-  card(go ? "go" : "hold", go ? "보정 결과를 검토 참고 자료로 쓸 수 있음" : "일괄 보정 보류 · 원점수 명단 기준으로 검토",
-    [h("span", {}, ...plain), h("span", { class: "v-detail" }, `근거: 기본 통제모형 평가자 차이 SD ${f3(m.rater_sd)} → 가상 조건 SD ${sd.toFixed(2)} · ${N.toLocaleString()}명 · 부분 비무작위 배정 · 하위 ${cut}% · 선정오류 ${pp(r.delta_mean)} [${signed(r.mc_low_95 * 100, 2)}, ${signed(r.mc_high_95 * 100, 2)}] · ${r.classification}`)],
-    h("a", { class: "v-link", href: "#evidence" }, "판정 규칙"));
+    ? [`${where}에서는 평가자에 따른 점수 차이(`, diff, `)를 보정하면 면담 대상을 잘못 고르는 비율이 `, h("b", {}, `${size} 이상`), ` 줄었습니다 (가상 실험${at}).`]
+    : r.classification === "악화"
+      ? [`${where}에서는 이 정도 차이(`, diff, `)를 보정하면 면담 대상을 잘못 고르는 비율이 `, h("b", {}, `${size} 늘 수 있습니다`), ` (가상 실험${at}). 원점수 명단을 기준으로 두고, 두 명단이 다른 사람의 근거를 확인하세요.`]
+      : [`${where}에서는 평가자에 따른 점수 차이(`, diff, `)를 보정해도 선정이 나아진다는 근거가 없습니다. 원점수 명단을 기준으로 바뀐 사람만 참고하세요.`];
+  card(go ? "go" : "hold", go ? "보정 결과를 검토 참고 자료로 쓸 수 있음" : HOLD,
+    [h("span", {}, ...plain), h("span", { class: "v-detail" }, `근거: 기본 통제모형 평가자 차이 SD ${f3(m.rater_sd)} → 가상 조건 SD ${r.rater_sd_true.toFixed(2)} · ${N.toLocaleString()}명 · ${a === "random" ? "무작위" : "부분 비무작위"} 배정 · 하위 ${cut}% · 선정오류 ${found.length > 1 ? "(두 조건 중 나쁜 쪽) " : ""}${pp(r.delta_mean)} [${signed(r.mc_low_95 * 100, 2)}, ${signed(r.mc_high_95 * 100, 2)}] · ${r.classification}`), diag()],
+    link());
 }
 
 /* ---------- 조직 영향 ---------- */
@@ -729,6 +745,12 @@ function renderDetail(L, rows) {
       h("button", { type: "button", class: "icon-btn sheet-close", id: "sheet-close", "aria-label": "상세 닫기", onclick: closeSheet }, icon("x"))),
     h("div", { class: "d-body" },
       why,
+      (() => { // 평가자 효과의 추정 불확실성을 반영한 보정 후 포함 확률 (기본 통제모형)
+        const p = e[`incl_${nearest([10, 20, 30], (S.k / S.data.profile.n) * 100)}`];
+        if (p == null) return null;
+        const sure = t === "in" ? p >= 0.8 : p <= 0.2;
+        return h("p", { class: `agree${sure ? "" : " mixed"}` }, `보정 후 면담 경계 안에 들 확률 ${Math.round(p * 100)}% · ${sure ? "변경이 안정적" : "변경이 불확실 · 평가 근거를 먼저 확인"}`);
+      })(),
       (() => { const a = agreement(e, t); return h("p", { class: `agree${a.same === a.total ? "" : " mixed"}` },
         a.same === a.total ? `보정 방식 ${a.total}개 모두 같은 결과 · 우선 검토` : `보정 방식 ${a.total}개 중 ${a.same}개만 같은 결과 · 평가 근거와 목표 난이도를 확인하세요`); })(),
       h("dl", { class: "d-stats" },
@@ -841,7 +863,26 @@ function renderFinal() {
 }
 
 /* ---------- 근거 ---------- */
+// 보정 손익 조건 (이론 근사): C < τ·√(τ²+2W/n). C는 평가자 평균에 섞인 성과 차이의 분산.
+function renderTradeoff() {
+  const box = $("tradeoff"), td = S.data && S.data.tradeoff;
+  if (!td) { box.replaceChildren(h("p", { class: "muted" }, "기본 통제모형을 산출하지 못해 계산할 수 없습니다")); return; }
+  const gain = (c) => { const lam = (td.tau2 + c) / (td.tau2 + c + td.w / td.n); return td.tau2 - ((1 - lam) ** 2 * td.tau2 + lam ** 2 * c); };
+  const out = h("p", { class: "agree", id: "trade-out", role: "status" });
+  const slider = h("input", { type: "range", id: "trade-sd", min: "0", max: "0.6", step: "0.01", value: "0.1", "aria-label": "평가자 평균에 섞인 성과 차이의 표준편차(점)" });
+  const update = () => {
+    const s = Number(slider.value), g = gain(s * s);
+    out.className = `agree${g > 0 ? "" : " mixed"}`;
+    out.textContent = `성과 차이 SD ${s.toFixed(2)}점 가정 · 평균제곱오차가 ${g > 0 ? "줄어 보정 이득" : "늘어 보정 손실"} (평가자 분산 대비 ${(g / td.tau2 * 100).toFixed(0)}%)`;
+  };
+  slider.addEventListener("input", update); update();
+  box.replaceChildren(
+    h("p", {}, `이 자료의 평가자 SD는 ${f3(Math.sqrt(td.tau2))}점, 평가자당 ${td.n.toFixed(0)}명입니다. 평가자가 맡은 직원들의 실제 성과 평균이 서로 `, h("b", {}, `약 ${td.c_star_sd.toFixed(2)}점(SD) 이상`), " 다르면 보정이 이득보다 손실이 큰 것으로 계산됩니다."),
+    h("label", { for: "trade-sd", class: "d-label" }, "평가자 평균에 섞였다고 가정하는 성과 차이의 SD(점)"), slider, out,
+    h("p", { class: "muted" }, "평균제곱오차 근사입니다. 배정을 무작위로 했다면 이 값은 0에 가깝고, 모르면 위 모의실험 표와 배정 진단을 따르세요. 모의실험 25칸 중 판정이 분명한 23칸에서 21칸의 방향이 맞았고 핵심 조건 근처에서 어긋났습니다."));
+}
 async function renderEvidence() {
+  renderTradeoff();
   const body = $("evidence-body"), lead = $("evidence-lead");
   if (!S.evidence) {
     body.replaceChildren(h("tr", { class: "empty-row" }, h("td", { colspan: 8 }, "불러오는 중")));
@@ -854,9 +895,9 @@ async function renderEvidence() {
   }
   $("ev-n").value = String(S.evN);
   const rows = S.evidence.rows.filter((r) => r.n === S.evN && r.cutoff_pct === 20);
-  const pick = (sd) => rows.find((r) => r.rater_sd_true === sd && r.assignment === "random" && r.model === "baseline");
-  lead.replaceChildren(...[[0, "평가자 차이 없을 때"], [0.15, "평가자 차이 SD 0.15"], [0.35, "평가자 차이 SD 0.35"]].map(([sd, label]) => {
-    const r = pick(sd);
+  const pick = (sd, a) => rows.find((r) => r.rater_sd_true === sd && r.assignment === a && r.model === "baseline");
+  lead.replaceChildren(...[[0.15, "random", "SD 0.15 · 무작위 배정"], [0.15, "partial_nonrandom", "SD 0.15 · 부분 비무작위"], [0.35, "partial_nonrandom", "SD 0.35 · 부분 비무작위"]].map(([sd, a, label]) => {
+    const r = pick(sd, a);
     return h("dl", {}, h("dt", {}, label), h("dd", {}, r ? pp(r.delta_mean) : "–"),
       h("div", { class: "f-sub" }, r ? `선정오류 ${(r.raw_error_mean * 100).toFixed(1)}% → ${(r.adjusted_error_mean * 100).toFixed(1)}% · ${r.classification}` : ""));
   }));
@@ -1027,6 +1068,7 @@ const bulk = (val) => {
 };
 $("bulk-inc").addEventListener("click", () => bulk(true));
 $("bulk-exc").addEventListener("click", () => bulk(false));
+$("assign").addEventListener("change", (e) => { S.assign = e.target.value; renderVerdict(); });
 $("ev-n").addEventListener("change", (e) => { S.evN = Number(e.target.value); renderEvidence(); });
 // 검토 목록: ↑/↓ 로 행 이동
 $("review-body").addEventListener("keydown", (e) => {

@@ -133,11 +133,12 @@
                 <tr><td class="code">tenure_years</td><td>근속연수</td><td><span class="pill blue">필수</span></td></tr>
                 <tr><td class="code">rating_score</td><td>평가 점수</td><td><span class="pill blue">필수</span></td></tr>
                 <tr><td class="code">goal_difficulty</td><td>목표 난이도</td><td><span class="pill">선택</span></td></tr>
+                <tr><td class="code">prior_score</td><td>직전 성과 지표(배정 진단)</td><td><span class="pill">선택</span></td></tr>
                 <tr><td class="code">employee_name</td><td>이름 (표시용)</td><td><span class="pill">선택</span></td></tr>
                 <tr><td class="code">rater_name</td><td>평가자 이름</td><td><span class="pill">선택</span></td></tr>
               </tbody>
             </table>
-            <div class="card-foot">HRIS에서 내려받은 한글 열 이름도 인식: 사번 · 성명 · 평가자 사번 · 평가자명 · 부서 · 직급 · 근속연수 · 평가점수 · 목표 난이도</div>
+            <div class="card-foot">HRIS에서 내려받은 한글 열 이름도 인식: 사번 · 성명 · 평가자 사번 · 평가자명 · 부서 · 직급 · 근속연수 · 평가점수 · 목표 난이도 · 직전 성과</div>
           </div>
           <div class="card">
             <div class="card-head"><h2>데모 조직</h2><span class="pill">가상</span></div>
@@ -154,6 +155,8 @@
 
     <!-- 요약 -->
     <section class="view" data-for="summary" hidden>
+      <div class="assign-row"><label for="assign">평가자 배정 방식</label>
+        <select id="assign"><option value="unknown">모름 · 성과와 일부 관련</option><option value="random">무작위·순환 배정</option><option value="performance">성과 수준에 따라 배정</option></select></div>
       <div class="verdict" id="verdict" role="note"></div>
       <div class="kpis">
         <div class="kpi"><div class="kpi-label">면담 가능 인원</div><div class="kpi-num" id="t-k"></div><div class="kpi-sub" id="t-k-sub"></div></div>
@@ -365,8 +368,13 @@
         <ul class="limits">
           <li>직원당 평가자 1명이면 평가자 성향과 팀 실제 성과 차이를 완전히 분리할 수 없음</li>
           <li>근거 수치는 정답 성과를 아는 가상 데이터 결과 · 실제 조직 검증 아님</li>
+          <li>평가자 배정이 성과와 얽히면 보정이 선정을 더 틀리게 만들 수 있음 · 성과순 완전 배정 모의실험에서 선정오류 36.9% → 76.7% (평가자 효과 0, N=500)</li>
           <li>명단 확정은 사람이 함 · 도구는 바뀐 사람만 표시</li>
         </ul>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>보정이 이득이 되는 조건</h2><span class="card-meta">이 자료의 값으로 계산</span></div>
+        <div class="card-body" id="tradeoff"></div>
       </div>
       <div class="card">
         <div class="card-head"><h2>가상 데이터 시뮬레이션</h2><span class="card-meta">하위 20% · 조건별 1,000회</span><span class="spacer"></span>

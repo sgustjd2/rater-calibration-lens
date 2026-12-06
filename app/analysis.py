@@ -6,10 +6,11 @@ import warnings
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 import statsmodels.formula.api as smf
 
 REQUIRED = ["employee_id", "rater_id", "department", "job_level", "tenure_years", "rating_score"]
-OPTIONAL = ["goal_difficulty"]
+OPTIONAL = ["goal_difficulty", "prior_score"]  # prior_score: 현재 평가자와 무관하게 배정 전에 측정한 직전 성과 지표
 NAMES = ["employee_name", "rater_name"]  # 선택: 화면 표시용 이름. 모형에는 쓰지 않음
 MODEL_SPECS = {
     "unadjusted": "rating_score ~ 1",
@@ -33,8 +34,12 @@ ALIASES = {
     "tenure_years": ["근속연수", "근속년수", "근속", "근속(년)"],
     "rating_score": ["평가점수", "점수", "종합점수", "평가결과점수"],
     "goal_difficulty": ["목표난이도"],
+    "prior_score": ["직전성과", "직전성과점수", "전년도성과", "전년도점수", "이전성과"],
 }
 _ALIAS = {k.lower(): std for std, keys in ALIASES.items() for k in keys}
+# 분석에 필요 없는 개인식별정보 열 이름 (공백 제거·소문자 비교). 있어도 쓰지 않고 결과에 담지 않는다.
+IDENT_COLS = {"주민등록번호", "주민번호", "전화", "전화번호", "휴대폰", "휴대전화", "연락처", "이메일", "email", "e-mail", "생년월일", "주소", "phone", "mobile"}
+INCL_DRAWS, INCL_SEED = 1000, 20261207
 
 
 def _rename_aliases(raw: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
@@ -99,6 +104,16 @@ def validate(raw: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
             df = df.drop(columns="goal_difficulty")
         else:
             df["goal_difficulty"] = gd
+    if "prior_score" in df:
+        ps = pd.to_numeric(df["prior_score"], errors="coerce")
+        if ps.isna().any() or not np.isfinite(ps).all():
+            warns.append("prior_score에 비어 있거나 숫자가 아닌 값이 있어 배정 진단을 생략합니다.")
+            df = df.drop(columns="prior_score")
+        else:
+            df["prior_score"] = ps
+    ident = [str(c) for c in raw.columns if str(c).replace(" ", "").lower() in IDENT_COLS]
+    if ident:
+        warns.append(f"식별정보로 보이는 열({', '.join(ident)})이 있습니다. 분석에 쓰지 않고 결과에도 담지 않지만, 올리기 전에 파일에서 지우는 것이 안전합니다.")
     dup = df["employee_id"].duplicated(keep=False) & df["employee_id"].notna()
     if dup.any():
         errors.append(f"employee_id 중복이 있습니다 ({_rows(dup)})")
@@ -166,11 +181,60 @@ def _num(x) -> float | None:
     return None if x is None or not np.isfinite(x) else float(x)
 
 
+def calibration_gain(tau2: float, c: float, w: float, n: float) -> tuple[float, float]:
+    """보정이 평균제곱오차를 줄이는 정도 (이론 근사). tau2: 평가자 분산, c: 평가자 담당 직원들의 성과 몫 분산(무작위 수준 초과),
+    w: 평가자 안 점수 분산, n: 평가자당 인원. 반환: (수축계수 λ, 오차 감소량). 감소량 > 0이면 이득, C < τ·√(τ²+2W/n)와 같은 조건."""
+    lam = (tau2 + c) / (tau2 + c + w / n)
+    return lam, tau2 - ((1 - lam) ** 2 * tau2 + lam ** 2 * c)
+
+
+def inclusion_probability(df: pd.DataFrame, effects: dict, ses: dict, ks: dict[int, int]) -> dict[int, np.ndarray]:
+    """평가자 효과의 추정 불확실성(조건부 SE)을 반영해 보정 하위 k명에 들 확률을 구한다. 고정 시드, 동점은 사번 순."""
+    rng = np.random.default_rng(INCL_SEED)
+    names = sorted(effects)
+    idx = pd.Categorical(df["rater_id"], categories=names).codes
+    mean = np.array([effects[r] for r in names])
+    sd = np.array([ses.get(r, 0.0) for r in names])
+    y = df["rating_score"].to_numpy(float)
+    id_rank = df["employee_id"].rank(method="first").to_numpy()
+    out = {c: np.zeros(len(df)) for c in ks}
+    for _ in range(INCL_DRAWS):
+        order = np.lexsort((id_rank, y - rng.normal(mean, sd)[idx]))
+        for c, k in ks.items():
+            out[c][order[:k]] += 1
+    return {c: v / INCL_DRAWS for c, v in out.items()}
+
+
+def assignment_check(df: pd.DataFrame) -> dict | None:
+    """직전 성과 지표가 평가자별로 우연 이상으로 다르면(일원분산분석 p<.05) 성과 관련 배정을 의심한다.
+    모의실험(500명·25명)에서 무작위 배정의 오경보 5%, 성과순 집단 절반이 유지되는 배정의 탐지 100%."""
+    if "prior_score" not in df:
+        return None
+    groups = [g.to_numpy(float) for _, g in df.groupby("rater_id")["prior_score"]]
+    total = ((df["prior_score"] - df["prior_score"].mean()) ** 2).sum()
+    if total <= 0 or len(df) <= len(groups):
+        return None
+    between = sum(len(g) * (g.mean() - df["prior_score"].mean()) ** 2 for g in groups)
+    p = float(stats.f_oneway(*groups).pvalue)
+    if not np.isfinite(p):
+        return None
+    return {"p": p, "eta2": float(between / total), "expected_eta2": (len(groups) - 1) / (len(df) - 1), "flag": p < 0.05}
+
+
+def tradeoff(models: list[dict], n: int, raters: int) -> dict | None:
+    """기본 통제모형의 보정 손익분기: 평가자 평균에 섞인 성과 차이의 SD가 이 값 미만이어야 보정이 이득(근사)."""
+    m = next((x for x in models if x["model"] == "baseline" and x["status"] == "ok"), None)
+    if not m:
+        return None
+    tau2, w, per = m["rater_variance"], m["residual_variance"], n / raters
+    return {"tau2": tau2, "w": w, "n": per, "c_star_sd": math.sqrt(math.sqrt(tau2) * math.sqrt(tau2 + 2 * w / per))}
+
+
 def analyze(raw: pd.DataFrame) -> dict:
     df, warns = validate(raw)
     n = len(df)
     # 입력 열을 그대로 돌려줘 화면에서 점수를 고친 뒤 다시 분석할 수 있게 한다 (/api/analyze/rows)
-    extra = [c for c in ["employee_name", "rater_name", "tenure_years", "goal_difficulty"] if c in df]
+    extra = [c for c in ["employee_name", "rater_name", "tenure_years", "goal_difficulty", "prior_score"] if c in df]
     emp = df[["employee_id", "rater_id", "department", "job_level", "rating_score"] + extra].copy()
     rater_names = df.groupby("rater_id")["rater_name"].first().to_dict() if "rater_name" in df else {}
     emp["raw_rank"] = bottom_rank(df["employee_id"], df["rating_score"])
@@ -189,6 +253,10 @@ def analyze(raw: pd.DataFrame) -> dict:
         adj = df["rating_score"] - df["rater_id"].map(eff).astype(float)
         emp[f"adj_{name}"] = adj.round(4)
         emp[f"rank_{name}"] = bottom_rank(df["employee_id"], adj)
+        if name == "baseline" and fit["effect_se"]:  # SE가 없으면(경계 적합 등) 확률이 0/1로 보이므로 표시하지 않는다
+            probs = inclusion_probability(df, eff, fit["effect_se"], {c: int(round(n * c / 100)) for c in CUTOFFS})
+            for c, v in probs.items():
+                emp[f"incl_{c}"] = np.round(v, 3)
         cut = {}
         for c in CUTOFFS:
             k = int(round(n * c / 100))
@@ -210,6 +278,8 @@ def analyze(raw: pd.DataFrame) -> dict:
         "profile": {"n": n, "raters": int(len(grp)), "departments": int(df["department"].nunique()),
                     "levels": int(df["job_level"].nunique()), "min_per_rater": int(per.min()), "max_per_rater": int(per.max())},
         "warnings": warns,
+        "assignment_check": assignment_check(df),
+        "tradeoff": tradeoff(models, n, int(len(grp))),
         "models": models,
         "employees": emp.to_dict(orient="records"),
     }

@@ -9,7 +9,7 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="Rater Calibration Lens">
-<meta property="og:title" content="평가자마다 다른 점수 습관, 면담 명단에서 걸러내세요">
+<meta property="og:title" content="평가자마다 다른 점수 습관, 면담 명단에서 먼저 확인하세요">
 <meta property="og:description" content="평가자 효과를 보정해 성과개선 면담 대상의 변화를 보여주고, 사람이 사유를 남겨 확정하는 HR 검토 도구">
 <meta property="og:image" content="/assets/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -39,6 +39,7 @@
   "@type": "FAQPage",
   "mainEntity": [
     {"@type": "Question", "name": "보정 점수를 그대로 면담 대상 선정에 써도 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "아니요. 보정 결과는 캘리브레이션 회의 전에 보는 검토 자료예요. 바뀐 사람마다 담당자가 포함 여부와 사유를 정하고, 징계·보상의 근거로 쓰지 않아요."}},
+    {"@type": "Question", "name": "보정하면 항상 더 정확해지나요?", "acceptedAnswer": {"@type": "Answer", "text": "아니요. 가상자료 실험에서 평가자를 무작위로 배정한 조건은 선정오류가 줄었지만, 배정이 성과와 얽힌 조건은 평가자 차이가 크지 않으면 오히려 늘었어요. 보정 전에 평가자 배정 방식을 먼저 확인하세요."}},
     {"@type": "Question", "name": "어떤 데이터가 필요한가요?", "acceptedAnswer": {"@type": "Answer", "text": "사번, 평가자 사번, 부서, 직급, 근속연수, 평가점수 6개 열이 있는 CSV나 엑셀 파일이면 돼요. HRIS에서 내려받은 한글 열 이름을 그대로 인식해요. 목표 난이도는 선택이에요."}},
     {"@type": "Question", "name": "직원 정보가 서버에 저장되나요?", "acceptedAnswer": {"@type": "Answer", "text": "저장하지 않아요. 올린 파일은 분석하는 동안 메모리에서만 다뤄요. 이어서 작업하려면 작업 파일을 내려받아 사내 보안 폴더에 보관하세요."}},
     {"@type": "Question", "name": "직원 한 명을 평가자 한 명만 평가해도 보정할 수 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "추정은 되지만 한계가 있어요. 엄격한 평가자와 실제로 성과가 낮은 팀을 완전히 나누지 못해요. 그래서 자동 적용하지 않고 사람이 확인해요."}},
@@ -96,7 +97,7 @@
             <li class="c-out"><span>보정 후 제외</span><b>20<small>명</small></b></li>
           </ul>
       </div>
-      <h1><span class="line">평가자마다 다른 <br class="m">점수 습관,</span> <span class="line">면담 명단에서</span> <span class="line mark">걸러내세요</span></h1>
+      <h1><span class="line">평가자마다 다른 <br class="m">점수 습관,</span> <span class="line">면담 명단에서</span> <span class="line mark">먼저 확인하세요</span></h1>
       <p class="stage-note">가상 조직 500명 데모의 분석 결과 · 면담 가능 인원 100명 · 부서·직급·근속 반영</p>
     </div>
   </section>
@@ -224,11 +225,12 @@
 
   <section class="effect" id="effect" aria-labelledby="ef-title">
     <div class="wrap">
-      <h2 id="ef-title">숫자로 확인한 효과</h2>
+      <h2 id="ef-title">숫자로 확인한 것</h2>
       <p class="sub">기말 분석 보고서의 교육용 자료·가상자료 결과예요</p>
       <dl class="nums">
         <div><dt>하위 20% 명단에서 바뀐 인원</dt><dd>23<span>명</span></dd><dd class="note">100명 중 (교육용 자료 500명)</dd></div>
-        <div><dt>면담 대상 오선정 변화</dt><dd>−2.04<span>%p</span></dd><dd class="note">가상자료 1,000회 반복<br>95% 구간 −2.21~−1.88</dd></div>
+        <div><dt>무작위 배정일 때 오선정 변화</dt><dd>−1.90<span>%p</span></dd><dd class="note">가상자료 1,000회 · 평가자 SD 0.15<br>95% 구간 −2.06~−1.73</dd></div>
+        <div><dt>배정이 성과와 얽혔을 때</dt><dd>+3.91<span>%p</span></dd><dd class="note">보정이 오히려 더 틀렸어요<br>95% 구간 +3.66~+4.15</dd></div>
         <div><dt>원점수와 보정 순위 상관</dt><dd>0.936</dd><dd class="note">전체 순서는 거의 유지돼요</dd></div>
       </dl>
       <p class="fine">실제 조직에서 보정이 맞았는지는 아직 검증하지 않았어요.</p>
@@ -253,6 +255,7 @@
       <h2 id="faq-title" class="center">자주 묻는 질문</h2>
       <div class="qa">
         <details><summary>보정 점수를 그대로 면담 대상 선정에 써도 되나요?</summary><p>아니요. 보정 결과는 캘리브레이션 회의 전에 보는 검토 자료예요. 바뀐 사람마다 담당자가 포함 여부와 사유를 정하고, 징계·보상의 근거로 쓰지 않아요.</p></details>
+        <details><summary>보정하면 항상 더 정확해지나요?</summary><p>아니요. 가상자료 실험에서 평가자를 무작위로 배정한 조건은 선정오류가 줄었지만, 배정이 성과와 얽힌 조건은 평가자 차이가 크지 않으면 오히려 늘었어요. 보정 전에 평가자 배정 방식을 먼저 확인하세요.</p></details>
         <details><summary>어떤 데이터가 필요한가요?</summary><p>사번, 평가자 사번, 부서, 직급, 근속연수, 평가점수 6개 열이 있는 CSV나 엑셀 파일이면 돼요. HRIS에서 내려받은 한글 열 이름을 그대로 인식해요. 목표 난이도는 선택이에요.</p></details>
         <details><summary>직원 정보가 서버에 저장되나요?</summary><p>저장하지 않아요. 올린 파일은 분석하는 동안 메모리에서만 다뤄요. 이어서 작업하려면 작업 파일을 내려받아 사내 보안 폴더에 보관하세요.</p></details>
         <details><summary>직원 한 명을 평가자 한 명만 평가해도 보정할 수 있나요?</summary><p>추정은 되지만 한계가 있어요. 엄격한 평가자와 실제로 성과가 낮은 팀을 완전히 나누지 못해요. 그래서 자동 적용하지 않고 사람이 확인해요.</p></details>

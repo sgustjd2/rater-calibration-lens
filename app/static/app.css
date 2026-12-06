@@ -305,6 +305,8 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border-radius: 4px; bord
 .d-empty { color: var(--ink-3); padding: 64px 20px; text-align: center; }
 
 /* ── 적용 판단 ── */
+.assign-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; font-weight: 500; }
+.assign-row select { max-width: 100%; }
 .verdict:empty { display: none; }
 .verdict-in { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 14px 24px; margin-bottom: 12px; border-radius: var(--r-lg); }
 .verdict-in.go { background: var(--good-weak); }
@@ -539,3 +541,8 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border-radius: 4px; bord
   .app { display: block; height: auto; } .content { overflow: visible; padding: 0; } html, body { background: #fff; }
   .card { border: 0; box-shadow: none; } .table-wrap { overflow: visible; } .tbl thead th { position: static; }
 }
+
+/* 보정 손익 계산 카드 */
+.card-body { padding: 4px 24px 20px; display: grid; gap: 10px; }
+.card-body p { margin: 0; }
+.card-body input[type="range"] { width: min(420px, 100%); accent-color: var(--accent); }
