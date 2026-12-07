@@ -52,7 +52,7 @@ def theory():
     print(t.round(4).to_string(index=False)); print(summ)
 
 
-ROB = [("기준", {}), ("1~5 절단 없음", {"clip": False}), ("평가자 효과 비대칭 분포", {"skew": True}), ("평가자 10명(50명씩)", {"nr": 10}), ("평가자 50명(10명씩)", {"nr": 50})]
+ROB = [("기준", {}), ("1~5 절단 없음", {"clip": False}), ("평가자 효과 비대칭 분포", {"skew": True}), ("평가자 10명(50명씩)", {"nr": 10}), ("평가자 50명(10명씩)", {"nr": 50}), ("점수를 1~5 정수 등급으로", {"grade": True})]
 CHECK_KEEP = (0.0, 0.25, 0.5, 0.75)
 DF = None
 
@@ -85,7 +85,9 @@ def rob_one(task):
     eff = (rng.exponential(1, len(names)) - 1) if opt.get("skew") else rng.normal(0, 1, len(names))
     eff = dict(zip(names, 0.205 * eff))
     score = ra.SCORE_MEAN + B * z + np.array([eff[r] for r in lab]) + rng.normal(0, S, 500)
-    if opt.get("clip", True):
+    if opt.get("grade"):
+        score = np.round(np.clip(score, 1, 5))
+    elif opt.get("clip", True):
         score = np.round(np.clip(score, 1, 5), 2)
     sim = s[["department", "job_level", "tenure_years"]].copy()
     sim["rater_id"], sim["rating_score"], sim["perf"], sim["tie"] = lab, score, perf, rng.permutation(500)
@@ -106,15 +108,19 @@ def power_one(task):
 
 
 if __name__ == "__main__":
-    theory()
+    import sys
+    if "rob" not in sys.argv:
+        theory()
     with Pool(initializer=init) as pool:
         r = [x for x in pool.map(rob_one, [(si, k, i) for si in range(len(ROB)) for k in (0.0, 0.5) for i in range(1000)], chunksize=20) if x]
-        p = pool.map(power_one, [(k, i) for k in CHECK_KEEP for i in range(2000)], chunksize=50)
+        p = pool.map(power_one, [(k, i) for k in CHECK_KEEP for i in range(2000)], chunksize=50) if "rob" not in sys.argv else None
     r = pd.DataFrame(r, columns=["si", "keep", "delta"])
     o = r.groupby(["si", "keep"])["delta"].agg(["size", "mean", "std"]).reset_index()
     o["name"] = [ROB[i][0] for i in o["si"]]
     o["lo"], o["hi"] = o["mean"] - 1.96 * o["std"] / o["size"] ** .5, o["mean"] + 1.96 * o["std"] / o["size"] ** .5
     o.to_csv(OUT / "robust.csv", index=False, encoding="utf-8-sig")
-    pw = pd.DataFrame(p, columns=["keep", "p"]).groupby("keep")["p"].agg(lambda v: (v < 0.05).mean()).reset_index(name="flag_rate")
-    pw.to_csv(OUT / "power.csv", index=False, encoding="utf-8-sig")
-    print(o.round(4).to_string(index=False)); print(pw.to_string(index=False))
+    if p is not None:
+      pw = pd.DataFrame(p, columns=["keep", "p"])
+      pw = pw.groupby("keep")["p"].agg(lambda v: (v < 0.05).mean()).reset_index(name="flag_rate")
+      pw.to_csv(OUT / "power.csv", index=False, encoding="utf-8-sig")
+    print(o.round(4).to_string(index=False))
