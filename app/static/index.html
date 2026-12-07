@@ -79,7 +79,8 @@
     <form class="filters" id="cond" onsubmit="return false" aria-label="조회조건" hidden>
       <div class="f-item">
         <label for="model">보정 방식</label>
-        <select id="model"></select>
+        <select id="model" aria-describedby="model-help"></select>
+        <span class="f-help" id="model-help">평가자 성향만 / 부서·직급·근속까지 반영(권장) / 목표 난이도까지</span>
       </div>
       <div class="f-item">
         <label for="cap">면담 가능 인원</label>
@@ -90,7 +91,7 @@
         <div class="f-item"><label for="f-kind">구분</label><select id="f-kind"><option value="">전체</option><option value="in">새로 포함</option><option value="out">제외</option></select></div>
         <div class="f-item"><label for="f-dept">부서</label><select id="f-dept"></select></div>
         <div class="f-item"><label for="f-rater">평가자</label><select id="f-rater"></select></div>
-        <div class="f-item"><label for="f-state">처리 상태</label><select id="f-state"><option value="">전체</option><option value="open">미결정</option><option value="noreason">사유 미입력</option><option value="done">결정 완료</option></select></div>
+        <div class="f-item"><label for="f-state">처리 상태</label><select id="f-state"><option value="">전체</option><option value="open">미결정</option><option value="noreason">사유 미입력</option><option value="sure">신뢰도 높은 변경만</option><option value="done">결정 완료</option></select></div>
         <div class="f-item"><label for="f-q">검색</label><div class="search"><svg class="i"><use href="#i-search"/></svg><input id="f-q" type="search" placeholder="이름 또는 사번"></div></div>
         <button class="btn ghost" type="button" id="f-reset">초기화</button>
       </div>
@@ -138,6 +139,7 @@
                 <tr><td class="code">rater_name</td><td>평가자 이름</td><td><span class="pill">선택</span></td></tr>
               </tbody>
             </table>
+            <div class="card-foot">실제 직원 자료는 사내 보안 승인 후 올리세요. 이 사이트는 파일을 서버로 보내지 않고 브라우저에서 분석하며(개발자도구 Network 탭에서 확인), 분석 도구와 글꼴은 외부 CDN(jsDelivr)에서 내려받습니다. 보안팀 제출용 기술 설명은 저장소의 SECURITY.md에 있습니다.</div>
             <div class="card-foot">HRIS에서 내려받은 한글 열 이름도 인식: 사번 · 성명 · 평가자 사번 · 평가자명 · 부서 · 직급 · 근속연수 · 평가점수 · 목표 난이도 · 직전 성과</div>
           </div>
           <div class="card">
@@ -156,7 +158,8 @@
     <!-- 요약 -->
     <section class="view" data-for="summary" hidden>
       <div class="assign-row"><label for="assign">평가자 배정 방식</label>
-        <select id="assign"><option value="unknown">모름 · 성과와 일부 관련</option><option value="random">무작위·순환 배정</option><option value="performance">성과 수준에 따라 배정</option></select></div>
+        <select id="assign" aria-describedby="assign-help"><option value="unknown">모름 · 성과와 일부 관련</option><option value="random">무작위·순환 배정</option><option value="performance">성과 수준에 따라 배정</option></select>
+        <span class="f-help" id="assign-help">예) 잘하는 팀장을 핵심 라인에 주로 배치 → 성과와 관련 / 성과와 무관하게 배치 → 무작위·순환. 모르면 ‘모름’(가장 보수적인 판정이 나옵니다)</span></div>
       <div class="verdict" id="verdict" role="note"></div>
       <div class="kpis">
         <div class="kpi"><div class="kpi-label">면담 가능 인원</div><div class="kpi-num" id="t-k"></div><div class="kpi-sub" id="t-k-sub"></div></div>
@@ -373,7 +376,7 @@
         </ul>
       </div>
       <div class="card">
-        <div class="card-head"><h2>보정이 이득이 되는 조건</h2><span class="card-meta">이 자료의 값으로 계산</span></div>
+        <div class="card-head"><h2>보정이 이득이 되는 조건 (전문가용)</h2><span class="card-meta">이 자료의 값으로 계산</span></div>
         <div class="card-body" id="tradeoff"></div>
       </div>
       <div class="card">

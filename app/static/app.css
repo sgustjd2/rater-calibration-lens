@@ -307,6 +307,7 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border-radius: 4px; bord
 /* ── 적용 판단 ── */
 .assign-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; font-weight: 500; }
 .assign-row select { max-width: 100%; }
+.f-help { display: block; margin-top: 4px; color: var(--ink-3); font-size: 12px; max-width: 320px; }
 .verdict:empty { display: none; }
 .verdict-in { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 14px 24px; margin-bottom: 12px; border-radius: var(--r-lg); }
 .verdict-in.go { background: var(--good-weak); }

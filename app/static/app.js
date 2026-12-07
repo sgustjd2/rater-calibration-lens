@@ -363,15 +363,14 @@ async function renderVerdict() {
   if (found.some((x) => !x)) { card("hold", "적용 판단 보류", ["맞는 가상 조건이 없습니다"]); return; }
   const r = found.reduce((w, x) => (x.delta_mean > w.delta_mean ? x : w));
   const go = found.every((x) => x.classification === "개선");
-  const where = a === "random" ? "평가자를 무작위·순환 배정한 조건" : "평가자 배정이 성과와 일부 얽힌 조건";
-  const diff = h("b", {}, `±${m.rater_sd.toFixed(2)}점`), size = `${Math.abs(r.delta_mean * 100).toFixed(1)}%p`;
-  const at = found.length > 1 ? `, 가까운 두 가상 조건 중 나쁜 쪽인 SD ${r.rater_sd_true} 값` : `, 가상 조건 SD ${r.rater_sd_true}`;
+  const where = a === "random" ? "평가자를 무작위·순환 배정했다면" : "평가자 배정이 성과와 얽혀 있다면";
+  const diff = h("b", {}, `±${m.rater_sd.toFixed(2)}점`), size = `${Math.abs(r.delta_mean * 100).toFixed(1)}%p(면담 대상 ${S.k}명 중 약 ${Math.max(1, Math.round(Math.abs(r.delta_mean) * S.k))}명)`;
   // 첫 줄은 실무 언어, 근거 수치는 둘째 줄
   const plain = go
-    ? [`${where}에서는 평가자에 따른 점수 차이(`, diff, `)를 보정하면 면담 대상을 잘못 고르는 비율이 `, h("b", {}, `${size} 이상`), ` 줄었습니다 (가상 실험${at}).`]
+    ? [`${where} 평가자에 따른 점수 차이(`, diff, ` · 5점 만점)를 보정하면 면담 대상을 잘못 고르는 비율이 `, h("b", {}, `${size} 이상`), ` 줄었습니다 (가상 실험).`]
     : r.classification === "악화"
-      ? [`${where}에서는 이 정도 차이(`, diff, `)를 보정하면 면담 대상을 잘못 고르는 비율이 `, h("b", {}, `${size} 늘 수 있습니다`), ` (가상 실험${at}). 원점수 명단을 기준으로 두고, 두 명단이 다른 사람의 근거를 확인하세요.`]
-      : [`${where}에서는 평가자에 따른 점수 차이(`, diff, `)를 보정해도 선정이 나아진다는 근거가 없습니다. 원점수 명단을 기준으로 바뀐 사람만 참고하세요.`];
+      ? [`${where} 이 정도 차이(`, diff, ` · 5점 만점)를 보정하면 면담 대상을 잘못 고르는 비율이 `, h("b", {}, `${size} 늘 수 있습니다`), ` (가상 실험). 점수를 고치기보다 원점수 하위 명단을 기준으로 두고, 두 명단이 다른 사람의 평가 근거를 사람이 확인하세요.`]
+      : [`${where} 평가자에 따른 점수 차이(`, diff, ` · 5점 만점)를 보정해도 선정이 나아진다는 근거가 없습니다. 원점수 명단을 기준으로 바뀐 사람만 참고하세요.`];
   card(go ? "go" : "hold", go ? "보정 결과를 검토 참고 자료로 쓸 수 있음" : HOLD,
     [h("span", {}, ...plain), h("span", { class: "v-detail" }, `근거: 기본 통제모형 평가자 차이 SD ${f3(m.rater_sd)} → 가상 조건 SD ${r.rater_sd_true.toFixed(2)} · ${N.toLocaleString()}명 · ${a === "random" ? "무작위" : "부분 비무작위"} 배정 · 하위 ${cut}% · 선정오류 ${found.length > 1 ? "(두 조건 중 나쁜 쪽) " : ""}${pp(r.delta_mean)} [${signed(r.mc_low_95 * 100, 2)}, ${signed(r.mc_high_95 * 100, 2)}] · ${r.classification}`), diag()],
     link());
@@ -541,7 +540,9 @@ function renderSummary() {
   $("t-k-sub").textContent = `하위 ${(S.k / n * 100).toFixed(0)}% · HRBP 면담 가능 규모`;
   $("t-both").replaceChildren(`${L.both.length}`, h("small", {}, "명"));
   $("t-changed").replaceChildren(`${L.changed.length}`, h("small", {}, "명"));
-  $("t-changed-sub").textContent = `새로 포함 ${L.entered.length} · 제외 ${L.left.length} · 교체율 ${(L.entered.length / S.k * 100).toFixed(1)}%`;
+  const ck = `incl_${nearest([10, 20, 30], (S.k / S.data.profile.n) * 100)}`;
+  const sure = L.entered.filter((e) => e[ck] >= 0.8).length + L.left.filter((e) => e[ck] != null && e[ck] <= 0.2).length;
+  $("t-changed-sub").textContent = `새로 포함 ${L.entered.length} · 제외 ${L.left.length} · 교체율 ${(L.entered.length / S.k * 100).toFixed(1)}%` + (S.data.employees[0] && S.data.employees[0][ck] != null ? ` · 확실한 변경 ${sure}명부터 확인` : "");
   $("t-done").replaceChildren(`${L.decided.length}`, h("small", {}, `/ ${L.changed.length}`));
   $("t-bar").style.width = L.changed.length ? `${L.decided.length / L.changed.length * 100}%` : "100%";
   renderBoard(L);
@@ -655,6 +656,7 @@ function filtered(L) {
     if (state === "open" && st.include != null) return false;
     if (state === "done" && st.include == null) return false;
     if (state === "noreason" && !(st.include != null && !st.reason.trim())) return false;
+    if (state === "sure") { const p = e[`incl_${nearest([10, 20, 30], (S.k / S.data.profile.n) * 100)}`]; if (p == null || !(t === "in" ? p >= 0.8 : p <= 0.2)) return false; }
     return true;
   });
 }
@@ -749,7 +751,9 @@ function renderDetail(L, rows) {
         const p = e[`incl_${nearest([10, 20, 30], (S.k / S.data.profile.n) * 100)}`];
         if (p == null) return null;
         const sure = t === "in" ? p >= 0.8 : p <= 0.2;
-        return h("p", { class: `agree${sure ? "" : " mixed"}` }, `보정 후 면담 경계 안에 들 확률 ${Math.round(p * 100)}% · ${sure ? "변경이 안정적" : "변경이 불확실 · 평가 근거를 먼저 확인"}`);
+        const pct = Math.round(p * 100), level = (t === "in" ? p : 1 - p) >= 0.8 ? "높음" : (t === "in" ? p : 1 - p) >= 0.5 ? "보통" : "낮음";
+        const todo = level === "높음" ? "보정을 해도 거의 같은 결과입니다 · 평가 기록을 확인한 뒤 결정하세요" : level === "보통" ? "평가 기록을 확인하고, 근거가 분명할 때만 바꾸세요" : "보정 결과만으로는 바꾸지 말고 원점수 명단을 유지하세요 · 평가 기록에 뚜렷한 근거가 있을 때만 변경";
+        return h("p", { class: `agree${sure ? "" : " mixed"}`, title: `보정 후 면담 경계 안에 들 확률 ${pct}%` }, `이 변경의 신뢰도 ${level} · ${todo} (경계 안에 들 확률 ${pct}%)`);
       })(),
       (() => { const a = agreement(e, t); return h("p", { class: `agree${a.same === a.total ? "" : " mixed"}` },
         a.same === a.total ? `보정 방식 ${a.total}개 모두 같은 결과 · 우선 검토` : `보정 방식 ${a.total}개 중 ${a.same}개만 같은 결과 · 평가 근거와 목표 난이도를 확인하세요`); })(),
@@ -757,6 +761,12 @@ function renderDetail(L, rows) {
         h("div", {}, h("dt", {}, "원점수"), h("dd", {}, f2(e.rating_score), h("small", {}, `${e.raw_rank}위`))),
         h("div", {}, h("dt", {}, "보정점수"), h("dd", {}, f2(adj), h("small", {}, `${ar}위`))),
         h("div", {}, h("dt", {}, "면담 경계"), h("dd", {}, `${S.k}`, h("small", {}, "위")))),
+      (() => { // 정원을 넘으면 경계에 가장 가까운 사람을 제외 후보로 보여 준다
+        if (L.finalRows.length <= S.k) return null;
+        const cand = L.finalRows.filter(({ e: x }) => x.employee_id !== id).slice(-2).reverse().map(({ e: x }) => `${empName(x)}(보정 ${x[L.key]}위)`);
+        return h("p", { class: "agree mixed" }, `정원보다 ${L.finalRows.length - S.k}명 많습니다 · 제외 후보: ${cand.join(", ")}`);
+      })(),
+      h("p", { class: "muted", style: "margin:0 0 12px" }, "확인할 것: ① 평가 근거 기록 ② 목표 난이도·직무 차이 ③ 다른 관찰자 의견. 포함하면 정원을 맞추도록 제외할 사람을 함께 정합니다."),
       h("div", { style: "padding-bottom:16px" }, moveStrip(e, L.key, true)),
       h("div", {}, h("span", { class: "d-label", id: "dec-label" }, "면담 포함 여부"), decideButtons(id, "d")),
       h("div", {}, h("label", { class: "d-label", for: "reason" }, "사유"),
@@ -765,7 +775,7 @@ function renderDetail(L, rows) {
           oninput: (ev) => { if (!(id in S.snap)) S.snap[id] = dec(id).reason; S.decisions.set(id, { ...dec(id), reason: ev.target.value }); S.dirty = true; renderShell(); },
           onchange: (ev) => { if (id in S.snap && S.snap[id] !== ev.target.value) logEvent("사유", id, S.snap[id] || "(없음)", ev.target.value || "(없음)"); delete S.snap[id]; keepFocus(renderReview); },
           onkeydown: (ev) => { if (ev.key === "Enter") { ev.preventDefault(); next(); } } }))),
-    h("div", { class: "d-foot" }, h("span", { class: "muted" }, open ? `미결정 ${open}명 남음` : "모두 결정함"), h("span", { class: "spacer" }),
+    h("div", { class: "d-foot" }, h("span", { class: "muted" }, (open ? `미결정 ${open}명 남음` : "모두 결정함") + ` · 최종 명단 ${L.finalRows.length}/${S.k}명`), h("span", { class: "spacer" }),
       h("button", { type: "button", class: "btn primary", onclick: next, disabled: !open }, "다음 미결정", icon("arrow"))));
 }
 
