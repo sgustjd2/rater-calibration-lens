@@ -369,8 +369,8 @@ async function renderVerdict() {
   const plain = go
     ? [`${where} 평가자에 따른 점수 차이(`, diff, ` · 5점 만점)를 보정하면 면담 대상을 잘못 고르는 비율이 `, h("b", {}, `${size} 이상`), ` 줄었습니다 (가상 실험).`]
     : r.classification === "악화"
-      ? [`${where} 이 정도 차이(`, diff, ` · 5점 만점)를 보정하면 면담 대상을 잘못 고르는 비율이 `, h("b", {}, `${size} 늘 수 있습니다`), ` (가상 실험). 점수를 고치기보다 원점수 하위 명단을 기준으로 두고, 두 명단이 다른 사람의 평가 근거를 사람이 확인하세요.`]
-      : [`${where} 평가자에 따른 점수 차이(`, diff, ` · 5점 만점)를 보정해도 선정이 나아진다는 근거가 없습니다. 원점수 명단을 기준으로 바뀐 사람만 참고하세요.`];
+      ? [`${where} 이 정도 차이(`, diff, ` · 5점 만점)를 보정하면 면담 대상을 잘못 고르는 비율이 `, h("b", {}, `${size} 늘 수 있습니다`), `${found.length > 1 ? " (가상 실험 · 추정 차이가 두 가상 조건 사이라 가까운 조건 중 나쁜 쪽의 값이며 정확한 값이 아닙니다)" : " (가상 실험)"}. 점수를 고치기보다 원점수 하위 명단을 기준으로 두고, 두 명단이 다른 사람의 평가 근거를 사람이 확인하세요.`]
+      : [`${where} 평가자에 따른 점수 차이(`, diff, ` · 5점 만점)를 보정해도 선정이 나아진다는 근거가 없습니다(차이가 0.1%p 미만이거나 불확실). 원점수 명단을 기준으로 바뀐 사람만 참고하세요.`];
   card(go ? "go" : "hold", go ? "보정 결과를 검토 참고 자료로 쓸 수 있음" : HOLD,
     [h("span", {}, ...plain), h("span", { class: "v-detail" }, `근거: 기본 통제모형 평가자 차이 SD ${f3(m.rater_sd)} → 가상 조건 SD ${r.rater_sd_true.toFixed(2)} · ${N.toLocaleString()}명 · ${a === "random" ? "무작위" : "부분 비무작위"} 배정 · 하위 ${cut}% · 선정오류 ${found.length > 1 ? "(두 조건 중 나쁜 쪽) " : ""}${pp(r.delta_mean)} [${signed(r.mc_low_95 * 100, 2)}, ${signed(r.mc_high_95 * 100, 2)}] · ${r.classification}`), diag()],
     link());
@@ -913,7 +913,7 @@ async function renderEvidence() {
   }));
   const order = { unadjusted: 0, baseline: 1, goal_difficulty: 2 };
   rows.sort((a, b) => a.rater_sd_true - b.rater_sd_true || a.assignment.localeCompare(b.assignment) || order[a.model] - order[b.model]);
-  const tag = { "개선": "green", "악화": "red" };
+  const tag = { "개선": "green", "악화": "red", "차이 미미": "" };
   body.replaceChildren(...rows.map((r) => h("tr", {},
     h("td", { class: "num" }, r.rater_sd_true.toFixed(2)),
     h("td", {}, r.assignment === "random" ? "무작위" : "부분 비무작위"),
