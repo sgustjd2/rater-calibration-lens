@@ -165,7 +165,7 @@ input::placeholder { color: #6b7684; }
 .arrow { color: var(--ink-3); margin: 0 6px; }
 .agree { color: var(--ink-3); font-size: 13px; margin-top: 4px; white-space: nowrap; }
 .agree.mixed { color: var(--orange); font-weight: 600; }
-p.agree { margin: 0; font-size: 13px; }
+p.agree { margin: 0; font-size: 13px; white-space: normal; }
 
 /* 순위 이동 */
 .move { position: relative; width: 148px; height: 16px; }
@@ -290,7 +290,7 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border-radius: 4px; bord
 .d-head { display: flex; align-items: center; gap: 14px; padding: 22px 24px 8px; background: var(--card); }
 .d-name { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
 .d-sub { color: var(--ink-3); font-size: 13px; }
-.d-body { padding: 20px; display: grid; gap: 18px; }
+.d-body { padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .d-why { padding: 10px 12px; border-radius: var(--r); background: var(--accent-weak); border-left: 3px solid var(--accent); color: var(--ink-2); line-height: 1.6; }
 .d-why b { color: var(--ink-1); font-weight: 600; }
 .d-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
