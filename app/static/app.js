@@ -89,6 +89,11 @@ const initials = (name) => (/[가-힣]/.test(name) ? name.slice(-2) : name.slice
 const empName = (e) => e.employee_name || e.employee_id;
 const raterOf = (id) => model().raters.find((r) => r.rater_id === id);
 const raterName = (id) => raterOf(id)?.rater_name || id;
+// 한글로 끝나면 받침에 따라 은/는, 아니면(사번 등) 은(는)
+const topicJosa = (w) => {
+  const c = String(w).trim().slice(-1).charCodeAt(0) - 0xac00;
+  return c >= 0 && c < 11172 ? (c % 28 ? "은" : "는") : "은(는)";
+};
 const avatar = (id, name, size = "") => h("span", { class: `av ${size}`, "data-tone": tone(id), "aria-hidden": "true" }, initials(name));
 function person(e, opts = {}) {
   const nameEl = opts.button
@@ -736,7 +741,7 @@ function renderDetail(L, rows) {
     $("reason")?.focus();
   };
   const why = h("p", { class: "d-why" },
-    "평가자 ", h("b", {}, raterName(e.rater_id)), `은(는) 같은 조건 직원보다 `,
+    "평가자 ", h("b", {}, raterName(e.rater_id)), `${topicJosa(raterName(e.rater_id))} 같은 조건 직원보다 `,
     h("b", {}, `${Math.abs(r.effect).toFixed(2)}점 ${r.effect > 0 ? "후하게" : "박하게"}`), " 평가하는 경향입니다. 보정하면 ",
     h("b", {}, `${e.raw_rank}위 → ${ar}위`), t === "in" ? `로 면담 경계(${S.k}위) 안에 들어옵니다.` : `로 면담 경계(${S.k}위) 밖으로 나갑니다.`);
   const open = L.open;
